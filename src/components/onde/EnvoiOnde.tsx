@@ -8,17 +8,15 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import ApercuEmailOnde from "@/components/onde/ApercuEmailOnde";
 import { btnPrimary, btnSecondary } from "@/lib/pds";
 import { dateHeure } from "@/components/onde/adminOnde";
 import {
   MESSAGE_NON_CONFIGURE, NOM_ONDE, appelEnvoiOnde, libelleEnvoye,
-  type ApercuEmail, type BilanEnvoi, type EtatEnvoi,
+  type BilanEnvoi, type EtatEnvoi,
 } from "@/lib/onde";
 
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
-const onglet = (actif: boolean) =>
-  `h-10 px-3 border-2 border-encre text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${actif ? "bg-encre text-surface" : "bg-background hover:bg-muted"}`;
 
 const LIBELLE_COPIE: Record<string, string> = { envoye: "envoyée", erreur: "en erreur", a_envoyer: "pas encore partie", en_cours: "en cours" };
 
@@ -53,8 +51,6 @@ const Journal = ({ e }: { e: BilanEnvoi }) => (
 const EnvoiOnde = ({ numeroId, numero, modifie }: { numeroId: string; numero: number; modifie: boolean }) => {
   const qc = useQueryClient();
   const [apercu, setApercu] = useState(false);
-  const [version, setVersion] = useState<"abonne" | "copie">("abonne");
-  const [vue, setVue] = useState<"email" | "texte">("email");
   const [confirmer, setConfirmer] = useState(false);
 
   const etat = useQuery({
@@ -62,13 +58,6 @@ const EnvoiOnde = ({ numeroId, numero, modifie }: { numeroId: string; numero: nu
     queryFn: () => appelEnvoiOnde<EtatEnvoi>("etat", numeroId),
     refetchOnWindowFocus: false,
   });
-  const contenu = useQuery({
-    queryKey: ["onde-envoi-apercu", numeroId, version],
-    enabled: apercu,
-    staleTime: 0,
-    queryFn: () => appelEnvoiOnde<ApercuEmail>("apercu", numeroId, { version }),
-  });
-
   const rafraichir = () => {
     qc.invalidateQueries({ queryKey: ["onde-envoi", numeroId] });
     qc.invalidateQueries({ queryKey: ["onde-envois-resume"] });
@@ -125,7 +114,7 @@ const EnvoiOnde = ({ numeroId, numero, modifie }: { numeroId: string; numero: nu
           )}
 
           <div className="flex flex-wrap gap-3">
-            <button type="button" className={btnSecondary} onClick={() => { setApercu(true); setVue("email"); }}>
+            <button type="button" className={btnSecondary} onClick={() => setApercu(true)}>
               <Eye className="w-4 h-4" aria-hidden /> Aperçu de l'e-mail
             </button>
             {!e && (
@@ -152,39 +141,7 @@ const EnvoiOnde = ({ numeroId, numero, modifie }: { numeroId: string; numero: nu
         </>
       )}
 
-      <Dialog open={apercu} onOpenChange={setApercu}>
-        <DialogContent className="rounded-none max-w-[720px] w-[calc(100vw-1.5rem)] max-h-[92vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Aperçu de l'e-mail</DialogTitle>
-            <DialogDescription>Ce que recevront les destinataires, construit à partir de la version en ligne du numéro.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Version">
-            <button type="button" aria-pressed={version === "abonne"} className={onglet(version === "abonne")} onClick={() => setVersion("abonne")}>Destinataires</button>
-            <button type="button" aria-pressed={version === "copie"} className={onglet(version === "copie")} onClick={() => setVersion("copie")}>Copie à transférer</button>
-            <span className="w-px bg-filet mx-1" aria-hidden />
-            <button type="button" aria-pressed={vue === "email"} className={onglet(vue === "email")} onClick={() => setVue("email")}>E-mail</button>
-            <button type="button" aria-pressed={vue === "texte"} className={onglet(vue === "texte")} onClick={() => setVue("texte")}>Version texte</button>
-          </div>
-          {contenu.isLoading ? (
-            <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none text-primary" aria-label="Chargement" />
-          ) : contenu.isError || !contenu.data ? (
-            <p role="alert" className="font-bold text-destructive">{(contenu.error as Error)?.message || "L'aperçu n'a pas pu être construit."}</p>
-          ) : (
-            <div className="space-y-3">
-              <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-                <dt className="font-bold">De</dt><dd className="break-words">{contenu.data.expediteur}</dd>
-                <dt className="font-bold">Réponses à</dt><dd className="break-words">{contenu.data.reponse}</dd>
-                <dt className="font-bold">Objet</dt><dd className="break-words">{contenu.data.objet}</dd>
-              </dl>
-              {vue === "email" ? (
-                <iframe title="Aperçu de l'e-mail" sandbox="" srcDoc={contenu.data.html} className="w-full h-[65vh] border-2 border-encre bg-background" />
-              ) : (
-                <pre className="whitespace-pre-wrap break-words font-mono text-[13px] border-2 border-encre bg-background p-3 max-h-[65vh] overflow-y-auto">{contenu.data.texte}</pre>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ApercuEmailOnde numeroId={numeroId} ouvert={apercu} onOuvert={setApercu} />
 
       <AlertDialog open={confirmer} onOpenChange={setConfirmer}>
         <AlertDialogContent className="rounded-none">

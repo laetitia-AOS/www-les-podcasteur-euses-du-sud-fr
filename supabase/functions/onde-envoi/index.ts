@@ -6,6 +6,7 @@ import {
   ONDE_COPIE, ONDE_EXPEDITEUR, ONDE_REPONSE, SITE, emailDeposant, emailNumero, nomDeposant, objetNumero,
   type ContexteEmail, type MembreEmail, type ModeEmail, type NumeroEmail,
 } from "../_shared/onde-email.ts";
+import { LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL, estPhotoOnde } from "../_shared/onde-gabarit.ts";
 import { resendConfigure, resendEnvoyer, resendLot, type MessageResend } from "../_shared/resend.ts";
 
 const corsHeaders = {
@@ -30,14 +31,23 @@ const JETON_TEST = "00000000-0000-0000-0000-000000000000";
 // deno-lint-ignore no-explicit-any
 type Client = any;
 
-async function contexte(n: NumeroEmail): Promise<ContexteEmail> {
-  // Lecture publique : seules les fiches visibles et les événements publiés reviennent, comme sur le site.
+/**
+ * « equipe » : pour l'aperçu d'un brouillon seulement, client porteur de la session de l'admin ou de l'éditeur·ice,
+ * qui lit les nouveaux membres et les « Déposé par » d'un numéro pas encore publié (la base revérifie le rôle).
+ * Fiches et événements sont toujours lus comme le public : seules les fiches visibles et les événements publiés reviennent.
+ */
+async function contexte(n: NumeroEmail, equipe?: Client): Promise<ContexteEmail> {
   const pub: Client = createClient(url, anonKey);
+  const lecteur: Client = equipe || pub;
   const idsEv = [...new Set(n.blocs.flatMap((b) => (b.type === "evenements" ? b.evenements || [] : [])))].filter((i) => RE_UUID.test(i));
-  const idsPod = [...new Set(n.blocs.flatMap((b) => (b.type === "podcast" && b.podcast_id ? [b.podcast_id] : [])))].filter((i) => RE_UUID.test(i));
+  // « À l'écoute » et « Podcasts du réseau » : fiches relues dans l'annuaire, visibles seulement
+  const idsPod = [...new Set(n.blocs.flatMap((b) =>
+    b.type === "podcast" && b.podcast_id ? [b.podcast_id]
+    : b.type === "podcasts_reseau" ? (b.podcasts || []).map((p) => p.podcast_id)
+    : []))].filter((i) => RE_UUID.test(i));
   const [ev, pod] = await Promise.all([
-    idsEv.length ? pub.from("evenements").select("id, titre, date_debut, lieu, slug, podcasts_invites").in("id", idsEv).eq("statut", "publie") : { data: [] },
-    idsPod.length ? pub.from("podcasts").select("id, slug, nom_podcast, prenom, nom, type_profil").in("id", idsPod) : { data: [] },
+    idsEv.length ? pub.from("evenements").select("id, titre, date_debut, lieu, adresse, slug, podcasts_invites, origine, propose_par_nom, organisateur_exterieur, inscription_activee").in("id", idsEv).eq("statut", "publie") : { data: [] },
+    idsPod.length ? pub.from("podcasts").select("id, slug, nom_podcast, prenom, nom, type_profil, city_name, vignette_url").in("id", idsPod) : { data: [] },
   ]);
   // « Ce qu'on écoutera ensemble » : fiches visibles de l'annuaire, pour relier les podcasts invités (relus à chaque envoi)
   const avecInvites = (ev.data || []).some((e: { podcasts_invites?: unknown }) => Array.isArray(e.podcasts_invites) && e.podcasts_invites.length > 0);
@@ -46,13 +56,13 @@ async function contexte(n: NumeroEmail): Promise<ContexteEmail> {
     : [];
   const membres: Record<string, MembreEmail[]> = {};
   for (const b of n.blocs.filter((x) => x.type === "nouveaux_membres")) {
-    const { data } = await pub.rpc("onde_nouveaux_membres", { _numero_id: n.id, _bloc_id: b.id });
+    const { data } = await lecteur.rpc("onde_nouveaux_membres", { _numero_id: n.id, _bloc_id: b.id });
     membres[b.id] = (data || []) as MembreEmail[];
   }
   // Lot 5 : « Déposé par » (nom et fiche visible, relus comme sur le site) et nombre de dépôts du mois pour l'encart
   const deposants: NonNullable<ContexteEmail["deposants"]> = {};
   if (n.blocs.some((b) => b.type === "depot")) {
-    const { data } = await pub.rpc("onde_credits_depots", { _numero_id: n.id });
+    const { data } = await lecteur.rpc("onde_credits_depots", { _numero_id: n.id });
     for (const c of (data || []) as { depot_id: string; prenom: string | null; nom: string | null; fiche_id: string | null; slug: string | null; type_profil: string | null; nom_podcast: string | null; type?: string | null }[]) {
       const nom = nomDeposant(c);
       if (!nom) continue;
@@ -66,6 +76,22 @@ async function contexte(n: NumeroEmail): Promise<ContexteEmail> {
     // Pied fixe : bouton « Soutenir L'Onde par un don » seulement si le lien est réglé dans l'admin
     lienDon: typeof lienDon === "string" ? lienDon : null,
   };
+}
+
+/**
+ * Aperçu d'un brouillon : ses photos ne sont pas publiques, elles sont montrées par des liens temporaires d'une heure,
+ * déjà réduits comme dans l'e-mail envoyé. Jamais utilisé pour un envoi réel (un numéro envoyé est publié).
+ */
+async function imagesBrouillon(admin: Client, n: NumeroEmail): Promise<Record<string, string>> {
+  const urls = [...new Set([n.couverture_url, ...n.blocs.flatMap((b) => (b.images || []).map((i) => i.url))])].filter(estPhotoOnde);
+  const table: Record<string, string> = {};
+  await Promise.all(urls.map(async (u) => {
+    const chemin = /\/onde-media\/((?:depots\/)?[0-9a-f-]{36}\/[A-Za-z0-9_-]+\.(?:jpg|png|webp))$/.exec(u)?.[1];
+    if (!chemin) return;
+    const { data } = await admin.storage.from("onde").createSignedUrl(chemin, 3600, { transform: { width: LARGEUR_PHOTO_EMAIL, quality: QUALITE_PHOTO_EMAIL } });
+    if (data?.signedUrl) table[u] = data.signedUrl;
+  }));
+  return table;
 }
 
 /** Même règle que ficheHref du site (src/lib/seo.ts). */
@@ -197,7 +223,9 @@ Deno.serve(async (req) => {
     .select("id, numero, mois, titre, chapeau, slug, couverture_url, couverture_alt, audio_url, audio_duree, blocs, statut")
     .eq("id", numeroId).maybeSingle();
   if (!n) return json({ error: "Numéro introuvable." }, 404);
-  if (n.statut !== "publie") return json({ error: "Publiez d'abord le numéro : seul un numéro publié peut partir par e-mail." }, 409);
+  // Un brouillon ne peut qu'être prévisualisé (admins et éditeur·ices) : rien ne part tant qu'il n'est pas publié.
+  const brouillon = n.statut !== "publie";
+  if (brouillon && action !== "apercu") return json({ error: "Publiez d'abord le numéro : seul un numéro publié peut partir par e-mail." }, 409);
   const numero = n as NumeroEmail;
 
   const bilan = async () => (await admin.rpc("onde_envoi_bilan", { _numero_id: numeroId, _details: estAdmin })).data ?? null;
@@ -207,12 +235,13 @@ Deno.serve(async (req) => {
     return json({ configure: resendConfigure(), destinataires: nb ?? 0, envoi: await bilan(), admin: estAdmin, moi: u.user.email || null, copie: ONDE_COPIE });
   }
 
-  const ctx = await contexte(numero);
+  const ctx = await contexte(numero, brouillon ? createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } } }) : undefined);
+  if (brouillon) ctx.images = await imagesBrouillon(admin, numero);
 
   if (action === "apercu") {
     const version = body?.version === "copie" ? "copie" : "abonne";
     const e = emailNumero(numero, ctx, version === "copie" ? { type: "copie" } : { type: "abonne", lienDesinscription: lienDesinscription(JETON_TEST) });
-    return json({ ...e, expediteur: ONDE_EXPEDITEUR, reponse: ONDE_REPONSE });
+    return json({ ...e, expediteur: ONDE_EXPEDITEUR, reponse: ONDE_REPONSE, brouillon });
   }
 
   if (!resendConfigure()) return json(NON_CONFIGURE, 409);

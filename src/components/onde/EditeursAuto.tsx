@@ -1,16 +1,17 @@
 // Éditeur de L'Onde du Sud : champs des blocs automatiques (agenda, podcast à l'écoute, nouveaux membres).
 import { useState } from "react";
-import { Globe, Loader2, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Globe, Loader2, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BoutonFichier, Champ, ChampTexteRiche } from "@/components/onde/champsOnde";
 import { cityFromAddress, isOnline } from "@/components/home/useHomeData";
 import { jourCourt, readableTitle } from "@/lib/events";
 import { btnSecondary, cleanCity, formatName, fullName, titreFiche } from "@/lib/pds";
-import { LIMITES_ONDE, moisAnnee, periodeAdhesions, type BlocEvenements, type BlocNouveauxMembres, type BlocPodcast } from "@/lib/onde";
+import { LIMITES_ONDE, deplacer, lienHttps, moisAnnee, periodeAdhesions, type BlocEvenements, type BlocNouveauxMembres, type BlocPodcast, type BlocPodcastsReseau } from "@/lib/onde";
+import { btnIcone } from "@/components/onde/adminOnde";
 import {
   dansLesJours, filtrerPodcasts, ligneBilan, ligneSansFiche, origineEvenement, useBilanMembres, useEvenementsAVenir,
-  useEvenementsChoisis, usePodcastChoisi, usePodcastsAnnuaire, type PodcastOnde,
+  useEvenementsChoisis, usePodcastChoisi, usePodcastsAnnuaire, usePodcastsChoisis, type PodcastOnde,
 } from "@/lib/ondeBlocs";
 
 type Envoi = (cle: string, file: File, sorte: "image" | "audio", apres: (url: string) => void) => Promise<void>;
@@ -180,6 +181,103 @@ export const EditeurPodcast = ({
           <Input id={`${pid}-titre`} value={b.titre || ""} onChange={(e) => onChange({ ...b, titre: e.target.value })} />
         </Champ>
       )}
+    </>
+  );
+};
+
+// ——— Podcasts du réseau ———
+
+/** De 1 à 6 fiches de l'annuaire ; pour chacune, un texte court et un lien « Réécouter » facultatifs. */
+export const EditeurPodcastsReseau = ({ b, pid, onChange }: { b: BlocPodcastsReseau; pid: string; onChange: (b: BlocPodcastsReseau) => void }) => {
+  const [recherche, setRecherche] = useState("");
+  const { data: tous, isLoading } = usePodcastsAnnuaire();
+  const { data: choisis, isSuccess } = usePodcastsChoisis(b.podcasts.map((p) => p.podcast_id));
+  const plein = b.podcasts.length >= LIMITES_ONDE.reseauMax;
+  const libres = (tous || []).filter((p) => !b.podcasts.some((x) => x.podcast_id === p.id));
+  const trouves = filtrerPodcasts(libres, recherche);
+  const resultats = trouves.slice(0, 8);
+  const majLigne = (k: number, v: Partial<BlocPodcastsReseau["podcasts"][number]>) =>
+    onChange({ ...b, podcasts: b.podcasts.map((x, y) => (y === k ? { ...x, ...v } : x)) });
+
+  return (
+    <>
+      <Champ id={`${pid}-titre`} label="Titre du bloc" max={LIMITES_ONDE.titreBloc} n={(b.titre || "").length} aide="Facultatif.">
+        <Input id={`${pid}-titre`} value={b.titre || ""} placeholder="Ex. : Le réseau à l'antenne" onChange={(e) => onChange({ ...b, titre: e.target.value })} />
+      </Champ>
+      <Champ id={`${pid}-texte`} label="Texte d'introduction" max={LIMITES_ONDE.presentation} n={(b.texte || "").length} aide="Facultatif. Affiché au-dessus des podcasts.">
+        <ChampTexteRiche id={`${pid}-texte`} rows={3} value={b.texte || ""} onChange={(v) => onChange({ ...b, texte: v })} />
+      </Champ>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium mb-1.5">Podcasts de l'annuaire * <span className="font-normal text-muted-foreground">({b.podcasts.length} sur {LIMITES_ONDE.reseauMax})</span></legend>
+        {b.podcasts.length > 0 && (
+          <ol className="space-y-3">
+            {b.podcasts.map((x, k) => {
+              const p = (tous || []).find((y) => y.id === x.podcast_id) || (choisis || []).find((y) => y.id === x.podcast_id);
+              const lid = `${pid}-reseau-${k}`;
+              return (
+                <li key={x.podcast_id} className="border-2 border-encre bg-background p-3 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 min-w-0">
+                      {p ? <LignePodcast p={p} /> : isSuccess ? (
+                        <span className="text-sm text-destructive font-bold">Cette fiche n'est plus visible dans l'annuaire : elle ne s'affichera pas. Retirez-la ou choisissez-en une autre.</span>
+                      ) : <Chargement />}
+                    </div>
+                    <button type="button" className={btnIcone} disabled={k === 0} onClick={() => onChange({ ...b, podcasts: deplacer(b.podcasts, k, -1) })} aria-label={`Monter le podcast ${k + 1}`}><ArrowUp className="w-4 h-4" aria-hidden /></button>
+                    <button type="button" className={btnIcone} disabled={k === b.podcasts.length - 1} onClick={() => onChange({ ...b, podcasts: deplacer(b.podcasts, k, 1) })} aria-label={`Descendre le podcast ${k + 1}`}><ArrowDown className="w-4 h-4" aria-hidden /></button>
+                    <button type="button" className={btnIcone} onClick={() => onChange({ ...b, podcasts: b.podcasts.filter((_, y) => y !== k) })} aria-label={`Retirer le podcast ${k + 1}`}><X className="w-4 h-4" aria-hidden /></button>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <Champ id={`${lid}-texte`} label="Texte court" max={LIMITES_ONDE.reseauTexte} n={(x.texte || "").length} aide="Facultatif. Une ou deux phrases.">
+                      <Input id={`${lid}-texte`} value={x.texte || ""} placeholder="Ex. : Invitée de la matinale le 12 novembre" onChange={(e) => majLigne(k, { texte: e.target.value })} />
+                    </Champ>
+                    <Champ id={`${lid}-lien`} label="Lien « Réécouter »" aide="Facultatif. Une adresse complète qui commence par https://">
+                      <Input id={`${lid}-lien`} type="url" inputMode="url" placeholder="https://…" value={x.lien || ""} aria-invalid={!!(x.lien || "").trim() && !lienHttps(x.lien!.trim())} onChange={(e) => majLigne(k, { lien: e.target.value })} />
+                    </Champ>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {plein ? (
+          <p className="text-sm text-muted-foreground">{LIMITES_ONDE.reseauMax} podcasts au maximum : retirez-en un pour en ajouter un autre.</p>
+        ) : (
+          <div className="space-y-2">
+            <Label htmlFor={`${pid}-recherche`}>Ajouter un podcast</Label>
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input id={`${pid}-recherche`} className="pl-9" value={recherche} placeholder="Nom du podcast, du créateur·ice ou ville" onChange={(e) => setRecherche(e.target.value)} aria-describedby={`${pid}-nb-resultats`} />
+            </div>
+            {isLoading ? <Chargement /> : recherche.trim() ? (
+              <>
+                <p id={`${pid}-nb-resultats`} className="text-xs text-muted-foreground" aria-live="polite">
+                  {resultats.length ? `${trouves.length} podcast(s) trouvé(s)${resultats.length < trouves.length ? " : affinez la recherche pour voir les autres" : ""}.` : "Aucun podcast ne correspond."}
+                </p>
+                {resultats.length > 0 && (
+                  <ul className="border-2 border-encre divide-y divide-filet bg-background">
+                    {resultats.map((p) => (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          className="w-full text-left px-3 py-2 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                          onClick={() => { onChange({ ...b, podcasts: [...b.podcasts, { podcast_id: p.id, texte: "", lien: "" }] }); setRecherche(""); }}
+                        >
+                          <LignePodcast p={p} />
+                          <span className="sr-only"> : ajouter ce podcast</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <p id={`${pid}-nb-resultats`} className="text-xs text-muted-foreground">Tapez quelques lettres pour chercher dans l'annuaire.</p>
+            )}
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">Pochette, nom, créateur·ice et ville viennent de chaque fiche, à jour à chaque affichage. Seules les fiches visibles sur le site s'affichent.</p>
+      </fieldset>
     </>
   );
 };

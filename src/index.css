@@ -214,3 +214,6 @@
   .onde-pdf img, .onde-pdf .onde-qr, .onde-pdf .onde-pied { break-inside: avoid; }
   .onde-pdf h2, .onde-pdf h3 { break-after: avoid; }
 }
+
+/* L'Onde du Sud : sur le panneau orange « Vie de l'asso », les liens restent soulignés en encre au survol. */
+.onde-panneau a:hover { text-decoration-color: currentColor; }

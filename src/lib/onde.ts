@@ -6,8 +6,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Episode } from "@/lib/episodes";
 import { SITE_NAME, SITE_URL, descriptionSeo } from "@/lib/seo";
 import { lienHttps, numerosAffiches } from "../../supabase/functions/_shared/onde-numerotation";
+import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement } from "../../supabase/functions/_shared/onde-gabarit";
 
 export { lienHttps, numerosAffiches };
+/** Règles du gabarit partagées avec l'e-mail (panneau « Vie de l'asso », cartes d'événement, images légères). */
+export { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement };
 
 export const NOM_ONDE = "L'Onde du Sud";
 /** Nom complet de la lettre (H1 des archives, données structurées). */
@@ -21,12 +24,13 @@ export type Chiffre = { valeur: string; libelle: string };
 /** « resume » : résumé facultatif repris dans l'e-mail (sinon, le début du texte du bloc). */
 type Base = { id: string; rubrique?: string; resume?: string };
 export type BlocTexte = Base & { type: "texte"; titre?: string; texte?: string };
-export type BlocImages = Base & { type: "images"; images: ImageOnde[] };
+/** « legende » : légende facultative du bloc (crédits photo), affichée sous la galerie. */
+export type BlocImages = Base & { type: "images"; images: ImageOnde[]; legende?: string };
 export type BlocAudio = Base & { type: "audio"; url?: string; titre?: string; podcast?: string; createur?: string; lien?: string };
 export type BlocBouton = Base & { type: "bouton"; libelle?: string; lien?: string };
 export type BlocChiffres = Base & { type: "chiffres"; chiffres: Chiffre[] };
 /** Événements cochés dans l'agenda : seuls les identifiants sont gardés, le reste est relu à chaque affichage. */
-export type BlocEvenements = Base & { type: "evenements"; evenements: string[] };
+export type BlocEvenements = Base & { type: "evenements"; evenements: string[]; titre?: string; texte?: string };
 /** Un podcast de l'annuaire (relu à chaque affichage), la présentation de l'éditeur·ice et un extrait facultatif. */
 export type BlocPodcast = Base & {
   type: "podcast"; podcast_id?: string; texte?: string; url?: string; titre?: string;
@@ -43,9 +47,13 @@ export type BlocTrimestre = Base & { type: "trimestre"; titre?: string; texte?: 
  * puis retouchables ; « Déposé par » est relu à chaque affichage d'après « depot_id » (onde_credits_depots).
  */
 export type BlocDepot = Base & { type: "depot"; depot_id: string; titre?: string; texte?: string; url?: string; lien?: string; photo?: ImageOnde };
+/** Une fiche du bloc « Podcasts du réseau » : seul l'identifiant est gardé, avec un texte court et un lien « Réécouter » facultatifs. */
+export type PodcastReseau = { podcast_id: string; texte?: string; lien?: string };
+/** « Podcasts du réseau » : de 1 à 6 fiches de l'annuaire, relues à chaque affichage (fiches visibles seulement). */
+export type BlocPodcastsReseau = Base & { type: "podcasts_reseau"; titre?: string; texte?: string; podcasts: PodcastReseau[] };
 export type Bloc =
   | BlocTexte | BlocImages | BlocAudio | BlocBouton | BlocChiffres
-  | BlocEvenements | BlocPodcast | BlocNouveauxMembres | BlocTrimestre | BlocDepot | BlocCeQuiBouge;
+  | BlocEvenements | BlocPodcast | BlocNouveauxMembres | BlocTrimestre | BlocDepot | BlocCeQuiBouge | BlocPodcastsReseau;
 export type TypeBloc = Bloc["type"];
 
 export type NumeroOnde = {
@@ -101,6 +109,11 @@ export const LIMITES_ONDE = {
   sourceNom: 80,
   /** « Pour aller plus loin » (bloc « À l'écoute ») : texte court. */
   plusLoin: 120,
+  /** Légende d'une galerie (crédits photo). */
+  legende: 200,
+  /** « Podcasts du réseau » : de 1 à 6 fiches, texte court par fiche, texte d'introduction. */
+  reseauMax: 6,
+  reseauTexte: 200,
   /** Le bloc « Événements de l'agenda » propose d'abord ceux des 60 prochains jours. */
   joursAgenda: 60,
 } as const;
@@ -118,6 +131,7 @@ export const TYPES_BLOCS: ReadonlyArray<{ type: TypeBloc; label: string; aide: s
   { type: "chiffres", label: "Chiffres clés", aide: "De 2 à 4 chiffres, chacun avec son libellé." },
   { type: "evenements", label: "Événements de l'agenda", aide: "Cochez des événements publiés : ils restent à jour tout seuls." },
   { type: "ce_qui_bouge", label: "Ce qui bouge", aide: "Le sujet de fond du mois : ce qui change pour la création sonore, avec sa source et une question aux membres." },
+  { type: "podcasts_reseau", label: "Podcasts du réseau", aide: "De 1 à 6 podcasts de l'annuaire, chacun avec un texte court et un lien « Réécouter » si vous voulez." },
   { type: "podcast", label: "Podcast à l'écoute", aide: "Un podcast de l'annuaire, votre présentation et un extrait si vous voulez." },
   { type: "nouveaux_membres", label: "Les nouveaux membres du mois", aide: "Rempli tout seul, rien à écrire." },
   { type: "trimestre", label: "Le trimestre du collectif", aide: "Un texte et de 2 à 4 chiffres clés.", mention: "chaque trimestre" },
@@ -143,6 +157,7 @@ export const nouveauBloc = (type: TypeBloc, moisNumero?: string): Bloc => {
     case "nouveaux_membres": return { id, type, rubrique: "Les nouveaux membres du mois", mois: moisPrecedent(moisNumero || moisCourant()) };
     case "trimestre": return { id, type, rubrique: "Le trimestre du collectif", titre: "", texte: "", chiffres: [{ valeur: "", libelle: "" }, { valeur: "", libelle: "" }] };
     case "depot": return { id, type, rubrique: "", depot_id: "", titre: "", texte: "" };
+    case "podcasts_reseau": return { id, type, rubrique: "", titre: "", texte: "", podcasts: [] };
     case "ce_qui_bouge": return { id, type, rubrique: "Ce qui bouge", titre: "", texte: "", source_nom: "", source_lien: "", question: "" };
   }
 };
@@ -374,6 +389,21 @@ export const manquesPublication = (n: Pick<NumeroOnde, "titre" | "chapeau" | "co
       if ((b.texte || "").length > LIMITES_ONDE.texteBouge) m.push(`${q} : le texte est trop long (${LIMITES_ONDE.texteBouge} caractères au maximum).`);
       if ((b.question || "").length > LIMITES_ONDE.question) m.push(`${q} : la question est trop longue (${LIMITES_ONDE.question} caractères au maximum).`);
       if ((b.source_lien || "").trim() && !lienHttps(b.source_lien!.trim())) m.push(`${q} : le lien de la source doit commencer par https://`);
+    }
+    if (b.type === "images" && (b.legende || "").length > LIMITES_ONDE.legende) m.push(`${q} : la légende est trop longue (${LIMITES_ONDE.legende} caractères au maximum).`);
+    if (b.type === "evenements") {
+      if ((b.titre || "").length > LIMITES_ONDE.titreBloc) m.push(`${q} : le titre est trop long (${LIMITES_ONDE.titreBloc} caractères au maximum).`);
+      if ((b.texte || "").length > LIMITES_ONDE.texte) m.push(`${q} : le texte est trop long (${LIMITES_ONDE.texte} caractères au maximum).`);
+    }
+    if (b.type === "podcasts_reseau") {
+      if (!b.podcasts.length) m.push(`${q} : choisissez au moins un podcast.`);
+      if (b.podcasts.length > LIMITES_ONDE.reseauMax) m.push(`${q} : ${LIMITES_ONDE.reseauMax} podcasts au maximum.`);
+      if ((b.titre || "").length > LIMITES_ONDE.titreBloc) m.push(`${q} : le titre est trop long (${LIMITES_ONDE.titreBloc} caractères au maximum).`);
+      if ((b.texte || "").length > LIMITES_ONDE.presentation) m.push(`${q} : le texte est trop long (${LIMITES_ONDE.presentation} caractères au maximum).`);
+      b.podcasts.forEach((p, k) => {
+        if ((p.texte || "").length > LIMITES_ONDE.reseauTexte) m.push(`${q} : le texte du podcast ${k + 1} est trop long (${LIMITES_ONDE.reseauTexte} caractères au maximum).`);
+        if ((p.lien || "").trim() && !lienHttps(p.lien!.trim())) m.push(`${q} : le lien « Réécouter » du podcast ${k + 1} doit commencer par https://`);
+      });
     }
     if (b.type === "nouveaux_membres" && !b.mois) m.push(`${q} : le mois.`);
     if (b.type === "trimestre" && !(b.texte || "").trim()) m.push(`${q} : le texte.`);
@@ -627,7 +657,7 @@ export type BilanEnvoi = {
   liste_erreurs?: { email: string; erreur: string | null; copie: boolean }[] | null;
 };
 export type EtatEnvoi = { configure: boolean; destinataires: number; envoi: BilanEnvoi | null; admin: boolean; moi: string | null; copie: string };
-export type ApercuEmail = { objet: string; html: string; texte: string; expediteur: string; reponse: string };
+export type ApercuEmail = { objet: string; html: string; texte: string; expediteur: string; reponse: string; brouillon?: boolean };
 
 export class ErreurEnvoi extends Error {
   constructor(message: string, public code?: string) { super(message); }

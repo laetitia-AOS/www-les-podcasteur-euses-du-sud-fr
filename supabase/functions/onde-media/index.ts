@@ -2,7 +2,9 @@
 // et des fichiers déposés par les membres (dossier depots/), seulement une fois le dépôt publié dans un numéro.
 // Les fichiers d'un brouillon ne sont jamais servis ici (l'équipe les voit par des liens temporaires).
 // La demande de portion (« Range ») est transmise, pour pouvoir avancer dans un MP3.
+// « ?l=1120 » : photo réduite pour l'e-mail (jamais l'originale dans un e-mail), fabriquée par le stockage.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL } from "../_shared/onde-gabarit.ts";
 
 const CHEMIN = /\/onde-media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([A-Za-z0-9_-]+)\.(jpg|png|webp|mp3)$/;
 // Lot 5 : fichier déposé par un·e membre, servi seulement quand le dépôt est dans un numéro publié
@@ -44,14 +46,23 @@ Deno.serve(async (req) => {
   const headers: Record<string, string> = { Authorization: `Bearer ${cle}`, apikey: cle };
   const range = req.headers.get("Range");
   if (range && /^bytes=\d*-\d*$/.test(range)) headers.Range = range;
-  const r = await fetch(`${url}/storage/v1/object/onde/${objet}`, { method: req.method, headers });
+  // Version réduite d'une photo (largeur fixe, une seule valeur acceptée) ; si le stockage ne la fournit pas, la photo d'origine est servie.
+  const reduite = ext !== "mp3" && new URL(req.url).searchParams.get("l") === String(LARGEUR_PHOTO_EMAIL);
+  let r: Response | null = null;
+  let type = TYPES[ext];
+  if (reduite) {
+    const mini = await fetch(`${url}/storage/v1/render/image/authenticated/onde/${objet}?width=${LARGEUR_PHOTO_EMAIL}&quality=${QUALITE_PHOTO_EMAIL}`, { method: req.method, headers });
+    if (mini.ok) { r = mini; type = mini.headers.get("content-type") || type; }
+    else await mini.body?.cancel();
+  }
+  r ??= await fetch(`${url}/storage/v1/object/onde/${objet}`, { method: req.method, headers });
   if (!r.ok && r.status !== 206) {
     await r.body?.cancel();
     return introuvable();
   }
 
   const out = new Headers(CORS);
-  out.set("Content-Type", TYPES[ext]);
+  out.set("Content-Type", /^image\/(jpeg|png|webp)$/.test(type) || ext === "mp3" ? type : TYPES[ext]);
   out.set("Cache-Control", "public, max-age=3600");
   out.set("Accept-Ranges", "bytes");
   out.set("X-Content-Type-Options", "nosniff");

@@ -1,9 +1,13 @@
-// Règles de l'e-mail de L'Onde du Sud (lot 4), sur un numéro fictif.
+// Règles de l'e-mail de L'Onde du Sud (lot 4, gabarit « magazine »), sur un numéro fictif.
 import { describe, expect, it } from "vitest";
 import {
   LIEN_INSCRIPTION, ONDE_EXPEDITEUR, ONDE_REPONSE, PHRASE_ABONNE, PHRASE_STOP,
   emailConfirmation, emailNumero, libelleEcoute, resumeBloc, type ContexteEmail, type NumeroEmail,
 } from "../../supabase/functions/_shared/onde-email";
+import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement } from "../../supabase/functions/_shared/onde-gabarit";
+
+const STOCKAGE = "https://abcd.supabase.co/storage/v1/object/public/podcast-thumbnails";
+const MEDIA = "https://abcd.supabase.co/functions/v1/onde-media/11111111-1111-1111-1111-111111111111";
 
 const numero: NumeroEmail = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -12,7 +16,7 @@ const numero: NumeroEmail = {
   titre: "Le Sud au micro",
   chapeau: "Un mois d'ateliers et de nouvelles voix.",
   slug: "n1-decembre-2026",
-  couverture_url: "https://exemple.invalid/couverture.jpg",
+  couverture_url: `${MEDIA}/couverture.jpg`,
   couverture_alt: "Trois personnes au micro",
   audio_url: "https://exemple.invalid/numero.mp3",
   audio_duree: 725,
@@ -28,7 +32,7 @@ const ctx: ContexteEmail = {
   evenements: [{ id: "e1", titre: "Atelier-écoute", date_debut: "2026-12-09T17:30:00Z", lieu: "Marseille", slug: "atelier-ecoute" }],
   podcasts: [],
   membres: { b4: [
-    { id: "p1", prenom: "camille", nom: "durand", photo_url: "https://exemple.invalid/p.jpg", nom_podcast: "Voix du Port", slug: "voix-du-port", type_profil: "podcasteur" },
+    { id: "p1", prenom: "camille", nom: "durand", photo_url: `${STOCKAGE}/p.jpg`, nom_podcast: "Voix du Port", slug: "voix-du-port", type_profil: "podcasteur" },
     { id: "p2", prenom: "eddy", nom: "JATTEAU", photo_url: null, nom_podcast: "—", slug: "eddy-jatteau", type_profil: "pro_podcast" },
   ] },
 };
@@ -48,7 +52,8 @@ describe("e-mail d'un numéro", () => {
     expect(libelleEcoute(numero)).toBe("Écouter ce numéro (12 min)");
     expect(libelleEcoute({ audio_url: null, audio_duree: null })).toBe("Lire ce numéro");
     expect(abonne.html).toContain("Écouter ce numéro (12 min)");
-    expect(abonne.html).toContain("Lire et écouter le numéro complet");
+    expect(abonne.html).toContain("Lire le numéro sur le site");
+    expect(abonne.html).toContain("Lire le numéro complet");
   });
 
   it("reprend le résumé saisi, sinon le début du texte sans mise en forme", () => {
@@ -152,5 +157,143 @@ describe("« Ce qui bouge » dans l'e-mail", () => {
     expect(e.texte).toContain("\nÀ L'ÉCOUTE\n");
     expect(e.html).not.toContain("01 — À l&#39;écoute");
     expect(e.texte).toContain("Pour aller plus loin : Le making-of — https://exemple.invalid/making-of");
+  });
+});
+
+describe("gabarit « magazine » de l'e-mail", () => {
+  const P1 = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+  const P2 = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+  const n: NumeroEmail = {
+    ...numero,
+    blocs: [
+      { id: "e", type: "evenements", rubrique: "Les prochains ateliers", titre: "Deux villes, deux soirs", texte: "Speed meeting puis trois podcasts d'ici.", evenements: ["pds", "ext"] },
+      { id: "g", type: "images", rubrique: "En images", legende: "Photos : <b>Camille</b> Durand", images: [{ url: `${MEDIA}/a.jpg`, alt: "La salle pendant l'écoute" }, { url: `${MEDIA}/b.jpg`, alt: "Le public" }, { url: `${MEDIA}/c.jpg`, alt: "Les micros" }] },
+      { id: "p", type: "podcast", rubrique: "À l'écoute", podcast_id: P1, texte: "Un podcast à écouter d'une traite." },
+      { id: "r", type: "podcasts_reseau", rubrique: "Entendu sur Maritima", titre: "Le réseau à l'antenne", podcasts: [
+        { podcast_id: P1, texte: "Invitée de la matinale.", lien: "https://exemple.invalid/replay" },
+        { podcast_id: P2, texte: "Fiche masquée : ne doit pas sortir." },
+        { podcast_id: "cccccccc-cccc-cccc-cccc-cccccccccccc", lien: "javascript:alert(1)" },
+      ] },
+      { id: "t", type: "trimestre", rubrique: "Le trimestre du collectif", texte: "Un automne chargé.", chiffres: [{ valeur: "44", libelle: "membres" }, { valeur: "12", libelle: "podcasts" }, { valeur: "3", libelle: "ateliers" }, { valeur: "6", libelle: "départements" }] },
+      { id: "v", type: "texte", rubrique: "Vie de l'asso", titre: "Adhésion 2027", texte: "L'assemblée générale approche." },
+      { id: "d", type: "bouton", rubrique: "Soutenir l'asso", libelle: "Soutenir l'asso par un don", lien: "https://exemple.invalid/don" },
+    ],
+  };
+  const c: ContexteEmail = {
+    evenements: [
+      { id: "pds", titre: "Apéro-écoute à Marseille", date_debut: "2026-12-09T17:30:00Z", lieu: "Lieu communiqué à l'inscription", slug: "atelier-marseille", origine: "pds", inscription_activee: true,
+        podcasts_invites: [{ nom_podcast: "Voix du Port", host: "Camille Durand", vignette_url: "https://ailleurs.invalid/grosse-image.jpg" }] },
+      { id: "ext", titre: "Festival Longueur d'ondes", date_debut: "2027-02-03T09:00:00Z", lieu: "Brest", slug: "longueur-d-ondes", origine: "pds", organisateur_exterieur: true },
+    ],
+    // Seule la fiche P1 est visible : c'est tout ce que la lecture publique renvoie
+    podcasts: [{ id: P1, nom_podcast: "Voix du Port", prenom: "camille", nom: "durand", slug: "voix-du-port", type_profil: "podcasteur", city_name: "Marseille 3e Arrondissement", vignette_url: `${STOCKAGE}/pochette.jpg` }],
+    membres: {},
+  };
+  const e = emailNumero(n, c, { type: "abonne", lienDesinscription: lien });
+
+  it("en-tête : logo en adresse absolue du site, nom du réseau, numéro et mois, titre en capitales condensées, bouton vers le site", () => {
+    expect(e.html).toContain('src="https://www.les-podcasteur-euses-du-sud.fr/icon-192.png"');
+    expect(e.html).toContain("LES PODCASTEUR·EUSES DU SUD");
+    expect(e.html).toContain("L'ONDE DU SUD · N°1 · DÉCEMBRE 2026");
+    expect(e.html).toMatch(/<h1[^>]*'Arial Black'[^>]*text-transform:uppercase[^>]*>Le Sud au micro<\/h1>/);
+    expect(e.html).toContain("Lire le numéro sur le site");
+    expect(e.texte).toContain("L'ONDE DU SUD · N°1 · DÉCEMBRE 2026");
+  });
+
+  it("n'utilise jamais une image à sa taille d'origine : versions réduites du stockage, images d'ailleurs écartées", () => {
+    const sources = [...e.html.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
+    expect(sources.length).toBeGreaterThanOrEqual(4);
+    for (const src of sources) {
+      expect(src).toMatch(/\/icon-192\.png$|\/storage\/v1\/render\/image\/public\/.+width=\d+|\/onde-media\/.+\?l=1120$/);
+    }
+    expect(e.html).toContain(`${MEDIA}/couverture.jpg?l=1120`);
+    expect(e.html).toContain("/storage/v1/render/image/public/podcast-thumbnails/pochette.jpg?width=240&amp;height=240&amp;resize=cover&amp;quality=70");
+    expect(e.html).not.toContain("ailleurs.invalid");
+    expect(imageLegere("https://ailleurs.invalid/a.jpg", 120, 120)).toBeNull();
+    expect(imageLegere(`${STOCKAGE}/p.jpg`, 72, 72)).toBe("https://abcd.supabase.co/storage/v1/render/image/public/podcast-thumbnails/p.jpg?width=144&height=144&resize=cover&quality=70");
+  });
+
+  it("aperçu d'un brouillon : les adresses préparées par le serveur remplacent celles du numéro", () => {
+    const b = emailNumero(n, { ...c, images: { [`${MEDIA}/couverture.jpg`]: "https://abcd.supabase.co/storage/v1/render/image/sign/onde/x.jpg?token=t" } }, { type: "abonne", lienDesinscription: lien });
+    expect(b.html).toContain("/render/image/sign/onde/x.jpg?token=t");
+    expect(b.html).not.toContain(`${MEDIA}/couverture.jpg`);
+  });
+
+  it("événement de l'association : carte avec la ville en grand et le bouton « Je m'inscris » ; les autres en liste", () => {
+    expect(estRendezVousPds(c.evenements[0])).toBe(true);
+    expect(estRendezVousPds(c.evenements[1])).toBe(false);
+    expect(estRendezVousPds({ origine: "membre" })).toBe(false);
+    expect(villeEvenement({ titre: "Atelier-écoute à Marseille" })).toBe("Marseille");
+    expect(villeEvenement({ titre: "Paris Play Festival", adresse: "116 avenue du Président-Kennedy, 75016 Paris" })).toBe("Paris");
+    expect(villeEvenement({ titre: "PODCASTHON" })).toBe("");
+    expect(e.html).toContain("Je m'inscris à Marseille&nbsp;&rarr;");
+    expect(e.html).toContain("mercredi 9 décembre · 18h30");
+    expect(e.html).toContain("Atelier d'écoute à Marseille · Lieu communiqué à l'inscription");
+    expect(e.html).not.toContain("Je m'inscris à Brest");
+    expect(e.html).toMatch(/Festival Longueur d'ondes<\/a><span[^>]*> — Brest<\/span>/);
+    expect(e.html).toContain("Deux villes, deux soirs");
+    expect(e.html).toContain("Speed meeting puis trois podcasts d'ici.");
+  });
+
+  it("galerie : première photo, légende sans HTML interprété et « Voir les 3 photos → » vers le bloc", () => {
+    expect(e.html).toContain(`${MEDIA}/a.jpg?l=1120`);
+    expect(e.html).not.toContain(`${MEDIA}/b.jpg`);
+    expect(e.html).toContain('alt="La salle pendant l\'écoute"');
+    expect(e.html).toContain("Photos : &lt;b&gt;Camille&lt;/b&gt; Durand");
+    expect(e.html).toContain("Voir les 3 photos&nbsp;&rarr;");
+    expect(e.texte).toContain("Voir les 3 photos : https://www.les-podcasteur-euses-du-sud.fr/onde/n1-decembre-2026?utm_source=onde-du-sud&utm_medium=email&utm_campaign=n1#b02");
+  });
+
+  it("« À l'écoute » : pochette de 120 px, nom et créateur·ice, « Écouter … → »", () => {
+    expect(e.html).toMatch(/<img src="[^"]+pochette\.jpg\?width=240[^"]*" width="120" height="120" alt="Pochette de Voix du Port"/);
+    expect(e.html).toContain("Voix du Port, de Camille Durand");
+    expect(e.html).toContain("Écouter Voix du Port&nbsp;&rarr;");
+  });
+
+  it("« Podcasts du réseau » : seules les fiches visibles sortent, lien « Réécouter » en https seulement", () => {
+    expect(e.html).toContain("Le réseau à l'antenne");
+    expect(e.html).toMatch(/pochette\.jpg\?width=112[^"]*" width="56" height="56"/);
+    expect(e.html).toContain("Camille Durand · Marseille");
+    expect(e.html).toContain("Invitée de la matinale.");
+    expect(e.html).toContain('<a href="https://exemple.invalid/replay"');
+    expect(e.texte).toContain("Réécouter : https://exemple.invalid/replay");
+    for (const v of [e.html, e.texte]) {
+      expect(v).not.toContain("Fiche masquée");
+      expect(v).not.toContain("javascript:");
+    }
+  });
+
+  it("un bloc « Podcasts du réseau » sans aucune fiche visible n'apparaît pas", () => {
+    const vide = emailNumero({ ...n, blocs: [n.blocs[3]] }, { ...c, podcasts: [] }, { type: "abonne", lienDesinscription: lien });
+    expect(vide.html).not.toContain("Entendu sur Maritima");
+  });
+
+  it("trimestre : quatre chiffres en grand, deux par ligne", () => {
+    const grille = e.html.slice(e.html.indexOf("Le trimestre du collectif"));
+    expect((grille.match(/<td width="50%"/g) || []).length).toBe(4);
+    expect(e.texte).toContain("44 membres · 12 podcasts · 3 ateliers · 6 départements");
+  });
+
+  it("« Vie de l'asso » : panneau orange qui contient le bouton du bloc suivant, sans rubrique à part", () => {
+    expect(estVieAsso("Vie de l'asso")).toBe(true);
+    expect(estVieAsso("  VIE DE L’ASSO ")).toBe(true);
+    expect(estVieAsso("La vie de l'asso en bref")).toBe(false);
+    expect(boutonVieAsso(n.blocs, 5)).toBe(6);
+    expect(estBoutonVieAsso(n.blocs, 6)).toBe(true);
+    expect(estBoutonVieAsso(n.blocs, 4)).toBe(false);
+    const panneau = e.html.slice(e.html.indexOf('bgcolor="#F28C28"'));
+    expect(panneau).toContain("Adhésion 2027");
+    expect(panneau.indexOf("Soutenir l'asso par un don")).toBeGreaterThan(0);
+    expect(panneau.indexOf("Soutenir l'asso par un don")).toBeLessThan(panneau.indexOf("Déposer pour L'Onde"));
+    expect(e.html).not.toContain("— Soutenir l'asso<");
+    expect((e.html.match(/Soutenir l'asso par un don/g) || []).length).toBe(1);
+  });
+
+  it("reste en tableaux et styles en ligne, sans mode sombre forcé, avec une version texte complète", () => {
+    expect(e.html).not.toMatch(/display:\s*flex|<script|<audio|prefers-color-scheme/i);
+    expect(e.html).toContain('width="600"');
+    for (const t of ["Deux villes, deux soirs", "Voix du Port, de Camille Durand", "Le réseau à l'antenne", "Adhésion 2027", "Soutenir l'asso par un don : https://exemple.invalid/don", "Se désinscrire"]) {
+      expect(e.texte).toContain(t);
+    }
   });
 });

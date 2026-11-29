@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity, AlertTriangle, ArrowDown, ArrowUp, BarChart3, CalendarDays, CalendarRange, Check, Eye, FileDown, Image as ImageIcon, Inbox, Loader2,
-  Mic, Music, MousePointerClick, Plus, Trash2, Type, Users, X,
+  Mail, Mic, Music, Radio, MousePointerClick, Plus, Trash2, Type, Users, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +11,8 @@ import type { Json } from "@/integrations/supabase/types";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { BadgeEnvoi, BadgeStatut, btnIcone, dateHeure, messageOnde, useEnvoisResume, useNomsEquipe } from "@/components/onde/adminOnde";
 import { BoutonFichier, Champ, ChampTexteRiche } from "@/components/onde/champsOnde";
-import { EditeurEvenements, EditeurNouveauxMembres, EditeurPodcast } from "@/components/onde/EditeursAuto";
+import { EditeurEvenements, EditeurNouveauxMembres, EditeurPodcast, EditeurPodcastsReseau } from "@/components/onde/EditeursAuto";
+import ApercuEmailOnde from "@/components/onde/ApercuEmailOnde";
 import { EditeurDepot } from "@/components/onde/BlocDepot";
 import EnvoiOnde from "@/components/onde/EnvoiOnde";
 import CouvertureOnde from "@/components/onde/CouvertureOnde";
@@ -35,7 +36,7 @@ type Envoi = (cle: string, file: File, sorte: "image" | "audio", apres: (url: st
 
 const ICONES: Record<TypeBloc, typeof Type> = {
   texte: Type, images: ImageIcon, audio: Music, bouton: MousePointerClick, chiffres: BarChart3,
-  evenements: CalendarDays, podcast: Mic, nouveaux_membres: Users, trimestre: CalendarRange, depot: Inbox, ce_qui_bouge: Activity,
+  evenements: CalendarDays, podcast: Mic, nouveaux_membres: Users, trimestre: CalendarRange, depot: Inbox, ce_qui_bouge: Activity, podcasts_reseau: Radio,
 };
 
 const EditeurBloc = ({
@@ -119,7 +120,10 @@ const EditeurBloc = ({
                 }}
               />
             )}
-            <p className="text-xs text-muted-foreground">De 1 à 6 photos (JPG, PNG ou WebP), réduites automatiquement pour le web. Chaque photo a besoin d'un texte alternatif.</p>
+            <p className="text-xs text-muted-foreground">De 1 à 6 photos (JPG, PNG ou WebP), réduites automatiquement pour le web. Chaque photo a besoin d'un texte alternatif. La première s'affiche en grand, les autres en vignettes.</p>
+            <Champ id={`${pid}-legende`} label="Légende" max={LIMITES_ONDE.legende} n={(b.legende || "").length} aide="Facultatif. Affichée sous la galerie : lieu, date, crédits photo.">
+              <Input id={`${pid}-legende`} value={b.legende || ""} placeholder="Ex. : Atelier d'écoute du 9 novembre, CultureShock, Marseille. Photos : …" onChange={(e) => onChange({ ...b, legende: e.target.value })} />
+            </Champ>
           </div>
         )}
 
@@ -159,7 +163,18 @@ const EditeurBloc = ({
           </div>
         )}
 
-        {b.type === "evenements" && <EditeurEvenements b={b} pid={pid} onChange={onChange} />}
+        {b.type === "evenements" && (
+          <>
+            <Champ id={`${pid}-titre`} label="Titre du bloc" max={LIMITES_ONDE.titreBloc} n={(b.titre || "").length} aide="Facultatif.">
+              <Input id={`${pid}-titre`} value={b.titre || ""} onChange={(e) => onChange({ ...b, titre: e.target.value })} />
+            </Champ>
+            <Champ id={`${pid}-texte`} label="Texte d'introduction" max={LIMITES_ONDE.texte} n={(b.texte || "").length} aide="Facultatif. Affiché au-dessus des événements.">
+              <ChampTexteRiche id={`${pid}-texte`} rows={4} value={b.texte || ""} onChange={(v) => onChange({ ...b, texte: v })} />
+            </Champ>
+            <EditeurEvenements b={b} pid={pid} onChange={onChange} />
+          </>
+        )}
+        {b.type === "podcasts_reseau" && <EditeurPodcastsReseau b={b} pid={pid} onChange={onChange} />}
         {b.type === "podcast" && (
           <>
             <EditeurPodcast b={b} pid={pid} resoudre={resoudre} envoi={envoi} envoyer={envoyer} onChange={onChange} />
@@ -266,6 +281,7 @@ const AdminOndeNumero = () => {
   const [envoi, setEnvoi] = useState<string | null>(null);
   const [manques, setManques] = useState<string[]>([]);
   const [confirmerRetrait, setConfirmerRetrait] = useState(false);
+  const [apercuEmail, setApercuEmail] = useState(false);
   const version = useRef(0);
 
   useEffect(() => { if (charge && !n) setN(charge); }, [charge, n]);
@@ -482,6 +498,19 @@ const AdminOndeNumero = () => {
                 <span className="sr-only"> (nouvel onglet)</span>
               </a>
             ))}
+            {!publie && (
+              <button
+                type="button"
+                className={btnSecondary}
+                onClick={async () => {
+                  // Brouillon modifié : on enregistre d'abord, l'aperçu est construit par le serveur à partir de la version enregistrée
+                  if ((etat.t === "modifie" || etat.t === "encours" || etat.t === "erreur") && !(await enregistrer())) return;
+                  setApercuEmail(true);
+                }}
+              >
+                <Mail className="w-4 h-4" aria-hidden /> Aperçu de l'e-mail
+              </button>
+            )}
             {publie ? (
               <>
                 <button type="button" className={btnSecondary} onClick={() => setConfirmerRetrait(true)} disabled={etat.t === "encours"}>Retirer du site</button>
@@ -639,6 +668,8 @@ const AdminOndeNumero = () => {
           </p>
         </div>
       )}
+
+      {n && !publie && <ApercuEmailOnde numeroId={n.id} ouvert={apercuEmail} onOuvert={setApercuEmail} brouillon />}
 
       <AlertDialog open={confirmerRetrait} onOpenChange={setConfirmerRetrait}>
         <AlertDialogContent className="rounded-none">

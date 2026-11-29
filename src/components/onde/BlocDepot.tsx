@@ -36,7 +36,7 @@ export const VueDepot = ({ b, n, resoudre }: { b: BlocDepot; n: NumeroOnde; reso
         <img src={photo} alt={b.photo?.alt || ""} loading="lazy" className="block w-full aspect-[4/3] sm:aspect-auto sm:h-full object-cover border-b-2 sm:border-b-0 sm:border-r-2 border-encre" />
       )}
       <div className="p-5 sm:p-6 space-y-4 min-w-0">
-        {b.titre && <h2 className="title-section text-[28px] sm:text-[34px] leading-tight">{b.titre}</h2>}
+        {b.titre && <h2 className="title-section uppercase text-[30px] sm:text-[40px] break-words">{b.titre}</h2>}
         {b.texte && <TexteRiche texte={b.texte} className="text-[17px] leading-relaxed" />}
         {impression && (extrait || (lien && !qui?.ressource)) && <QrEcoute libelle={b.titre ? `Écouter « ${b.titre} »` : "Écouter le son déposé"} />}
         {impression && lien && qui?.ressource && (

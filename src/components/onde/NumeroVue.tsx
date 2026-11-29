@@ -1,33 +1,60 @@
 import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
+import logoPds from "@/assets/logo-pds.png";
 import TexteRiche from "@/components/onde/TexteRiche";
 import BoutonEcoute, { type Resoudre } from "@/components/onde/BoutonEcoute";
-import { VueEvenements, VueNouveauxMembres, VuePodcast } from "@/components/onde/BlocsAuto";
+import { VueEvenements, VueNouveauxMembres, VuePodcast, VuePodcastsReseau, texteBloc, titreBloc } from "@/components/onde/BlocsAuto";
 import { VueDepot } from "@/components/onde/BlocDepot";
 import EncartDepot from "@/components/onde/EncartDepot";
 import PiedNumero from "@/components/onde/PiedNumero";
 import { ImpressionCtx, QrEcoute, QrLien, SonCtx, useImpression } from "@/components/onde/impressionOnde";
 import { ANCRE_ECOUTER, ancreBloc } from "@/lib/ondePied";
 import { container, btnPrimary, linkUnderline } from "@/lib/pds";
-import { NOM_ONDE, etiquetteNumero, lienHttps, lienSur, numeroRubrique, numerosAffiches, type Bloc, type BlocCeQuiBouge, type Chiffre, type NumeroOnde } from "@/lib/onde";
+import {
+  NOM_ONDE, boutonVieAsso, estBoutonVieAsso, estVieAsso, lienHttps, lienSur, moisAnnee, numeroRubrique, numerosAffiches,
+  type Bloc, type BlocBouton, type BlocCeQuiBouge, type BlocImages, type Chiffre, type NumeroOnde,
+} from "@/lib/onde";
 
 const identite: Resoudre = (u) => u;
 
+/** Chiffres en très grand, dans une grille 2 × 2 encadrée de noir. */
 const Chiffres = ({ chiffres }: { chiffres: Chiffre[] }) => {
   const cs = chiffres.filter((c) => c.valeur || c.libelle);
   if (!cs.length) return null;
   return (
-    <dl className={`grid grid-cols-2 ${cs.length === 3 ? "sm:grid-cols-3" : cs.length === 4 ? "sm:grid-cols-4" : ""} border-t-2 border-encre`}>
+    <dl className="grid grid-cols-2 border-2 border-encre bg-surface max-w-[860px] break-inside-avoid">
       {cs.map((c, i) => (
-        <div key={i} className="py-4 pr-4 border-b border-filet">
+        <div key={i} className={`p-4 sm:p-7 min-w-0 border-encre ${i % 2 === 0 ? "border-r-2" : ""} ${i < cs.length - (cs.length % 2 === 0 ? 2 : 1) ? "border-b-2" : ""}`}>
           <dt className="sr-only">{c.libelle}</dt>
           <dd>
-            <span className="block title-section text-[44px] sm:text-[56px] leading-none text-primary">{c.valeur}</span>
-            <span aria-hidden className="block mt-2 text-[15px] font-semibold">{c.libelle}</span>
+            <span className="block title-page text-[44px] sm:text-[80px] lg:text-[96px] text-primary break-words">{c.valeur}</span>
+            <span aria-hidden className="block mt-2 sm:mt-3 text-[15px] sm:text-[17px] font-semibold leading-snug">{c.libelle}</span>
           </dd>
         </div>
       ))}
     </dl>
+  );
+};
+
+/** Galerie : la grande photo, puis les vignettes, et la légende du bloc dessous. */
+const Galerie = ({ b, resoudre }: { b: BlocImages; resoudre: Resoudre }) => {
+  const imgs = b.images.filter((i) => i.url);
+  if (!imgs.length) return null;
+  const [grande, ...vignettes] = imgs;
+  return (
+    <figure className="space-y-3">
+      <img src={resoudre(grande.url)} alt={grande.alt || ""} loading="lazy" className="block w-full h-auto max-h-[720px] object-cover border-2 border-encre" />
+      {vignettes.length > 0 && (
+        <ul className={`grid gap-3 ${vignettes.length === 1 ? "grid-cols-1 sm:grid-cols-2" : vignettes.length === 2 || vignettes.length === 4 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
+          {vignettes.map((img, i) => (
+            <li key={`${img.url}-${i}`}>
+              <img src={resoudre(img.url)} alt={img.alt || ""} loading="lazy" className="block w-full aspect-[4/3] object-cover border-2 border-encre" />
+            </li>
+          ))}
+        </ul>
+      )}
+      {(b.legende || "").trim() && <figcaption className="font-mono text-[12px] sm:text-[13px] text-muted-foreground">{b.legende}</figcaption>}
+    </figure>
   );
 };
 
@@ -47,10 +74,10 @@ const VueCeQuiBouge = ({ b }: { b: BlocCeQuiBouge }) => {
   const nomSource = (b.source_nom || "").trim();
   return (
     <div className="space-y-6">
-      {b.titre && <h2 className="title-section text-[30px] sm:text-[36px]">{b.titre}</h2>}
-      {b.texte && <TexteRiche texte={b.texte} className="text-[17px] leading-relaxed max-w-[68ch]" />}
+      {b.titre && <h2 className={titreBloc}>{b.titre}</h2>}
+      {b.texte && <TexteRiche texte={b.texte} className={texteBloc} />}
       {(b.question || "").trim() && (
-        <div className="border-2 border-encre border-l-[10px] border-l-accent bg-surface p-5 sm:p-6 break-inside-avoid">
+        <div className="border-2 border-encre border-l-[10px] border-l-accent bg-surface p-5 sm:p-6 break-inside-avoid max-w-[860px]">
           <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-accent-text">La question aux membres</p>
           <p className="mt-2 font-display font-black text-[22px] sm:text-[26px] leading-tight">{b.question}</p>
         </div>
@@ -76,30 +103,16 @@ const ContenuBloc = ({ b, n, resoudre }: { b: Bloc; n: NumeroOnde; resoudre: Res
     case "texte":
       return (
         <>
-          {b.titre && <h2 className="title-section text-[30px] sm:text-[36px] mb-4">{b.titre}</h2>}
-          {b.texte && <TexteRiche texte={b.texte} className="text-[17px] leading-relaxed max-w-[68ch]" />}
+          {b.titre && <h2 className={`${titreBloc} mb-5`}>{b.titre}</h2>}
+          {b.texte && <TexteRiche texte={b.texte} className={texteBloc} />}
         </>
       );
-    case "images": {
-      const imgs = b.images.filter((i) => i.url);
-      if (!imgs.length) return null;
-      if (imgs.length === 1) {
-        return <img src={resoudre(imgs[0].url)} alt={imgs[0].alt || ""} loading="lazy" className="block w-full h-auto border border-filet" />;
-      }
-      return (
-        <ul className={`grid gap-3 ${imgs.length === 2 || imgs.length === 4 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
-          {imgs.map((img, i) => (
-            <li key={`${img.url}-${i}`}>
-              <img src={resoudre(img.url)} alt={img.alt || ""} loading="lazy" className="block w-full aspect-[4/3] object-cover border border-filet" />
-            </li>
-          ))}
-        </ul>
-      );
-    }
+    case "images":
+      return <Galerie b={b} resoudre={resoudre} />;
     case "audio": {
       const qui = [b.podcast, b.createur].filter(Boolean).join(" · ");
       return (
-        <div className="border-2 border-encre bg-surface p-5 flex items-start gap-4">
+        <div className="border-2 border-encre bg-surface p-5 flex items-start gap-4 max-w-[860px]">
           {!impression && <BoutonEcoute n={n} extrait={b} resoudre={resoudre} label={b.titre || "extrait"} />}
           <div className="min-w-0">
             <p className="font-bold text-[18px] leading-snug">{b.titre || "Extrait"}</p>
@@ -121,8 +134,8 @@ const ContenuBloc = ({ b, n, resoudre }: { b: Bloc; n: NumeroOnde; resoudre: Res
     case "trimestre":
       return (
         <div className="space-y-8">
-          {b.titre && <h2 className="title-section text-[30px] sm:text-[36px]">{b.titre}</h2>}
-          {b.texte && <TexteRiche texte={b.texte} className="text-[17px] leading-relaxed max-w-[68ch]" />}
+          {b.titre && <h2 className={titreBloc}>{b.titre}</h2>}
+          {b.texte && <TexteRiche texte={b.texte} className={texteBloc} />}
           <Chiffres chiffres={b.chiffres} />
         </div>
       );
@@ -136,13 +149,24 @@ const ContenuBloc = ({ b, n, resoudre }: { b: Bloc; n: NumeroOnde; resoudre: Res
       return <VueDepot b={b} n={n} resoudre={resoudre} />;
     case "ce_qui_bouge":
       return <VueCeQuiBouge b={b} />;
+    case "podcasts_reseau":
+      return <VuePodcastsReseau b={b} />;
   }
 };
 
+/** Étiquette d'une rubrique : numéro + libellé, en mono (bleu ; encre sur le panneau orange). */
+const Etiquette = ({ id, numero, rubrique, panneau = false }: { id: string; numero: string | null; rubrique?: string; panneau?: boolean }) => (
+  <p id={id} className={`font-mono text-[13px] sm:text-sm font-semibold uppercase tracking-[0.08em] break-after-avoid ${panneau ? "text-accent-foreground" : "text-primary"}`}>
+    {numero}{numero && rubrique ? " — " : ""}{rubrique}
+  </p>
+);
+
 /**
- * Un numéro de L'Onde du Sud tel qu'il s'affiche sur le site : titre (seul H1), chapeau,
- * bandeau « Écouter ce numéro », couverture puis blocs numérotés 01, 02, 03… (« À l'écoute » sans numéro), l'encart « Déposer pour L'Onde »
- * et le pied fixe (« Ce que l'adhésion t'ouvre », abonnement, adhésion, don).
+ * Un numéro de L'Onde du Sud tel qu'il s'affiche sur le site, au gabarit « magazine » :
+ * bandeau noir (logo, « LES PODCASTEUR·EUSES DU SUD », « L'ONDE DU SUD · N°1 · DÉCEMBRE 2026 », titre — seul H1 — et chapeau),
+ * bandeau « Écouter ce numéro », photo de couverture, puis les rubriques séparées par un filet noir épais
+ * (numéro + étiquette en mono bleu, « À l'écoute » sans numéro), l'encart « Déposer pour L'Onde » et le pied fixe.
+ * Le bloc dont l'étiquette est « Vie de l'asso » est un panneau orange pleine largeur ; le bouton qui le suit y est rangé.
  * « resoudre » : pour l'aperçu d'un brouillon, remplace les adresses des fichiers par des liens temporaires.
  * « impression » : version PDF (admin), chaque son remplacé par un QR code et un lien court.
  * « lienAbonnement » : cible du bouton « Recevoir L'Onde chaque mois » (formulaire de la page, sinon /onde#recevoir).
@@ -153,10 +177,18 @@ const NumeroVue = ({ n, resoudre = identite, impression = false, lienAbonnement 
   return (
   <ImpressionCtx.Provider value={impression}>
   <article className={impression ? "onde-pdf" : undefined}>
-    <header className={`${container} pt-6 pb-8`}>
-      <p className="font-mono text-sm font-bold uppercase tracking-wider text-primary">{NOM_ONDE} · {etiquetteNumero(n)}</p>
-      <h1 className="title-section text-[40px] sm:text-[56px] lg:text-[64px] mt-2 max-w-[22ch]">{n.titre || "Sans titre"}</h1>
-      {n.chapeau && <p className="mt-5 text-lg sm:text-xl max-w-[62ch]">{n.chapeau}</p>}
+    <header className="bg-encre text-background mt-5 print:mt-0">
+      <div className={`${container} pt-5 pb-10 sm:pt-6 sm:pb-14`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 font-mono text-[11px] sm:text-[13px] uppercase tracking-[0.08em] font-semibold">
+          <p className="flex items-center gap-3 min-w-0">
+            <img src={logoPds} alt="" width="44" height="44" className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 object-cover border-2 border-background" />
+            <span>Les Podcasteur·euses du Sud</span>
+          </p>
+          <p className="text-accent">{NOM_ONDE} · N°{n.numero} · {moisAnnee(n.mois)}</p>
+        </div>
+        <h1 className="title-page text-background text-[52px] sm:text-[88px] lg:text-[120px] mt-9 sm:mt-14 max-w-[13ch] break-words">{n.titre || "Sans titre"}</h1>
+        {n.chapeau && <p className="mt-6 sm:mt-8 text-[18px] sm:text-[22px] leading-snug max-w-[58ch]">{n.chapeau}</p>}
+      </div>
     </header>
 
     {n.audio_url && (
@@ -180,26 +212,48 @@ const NumeroVue = ({ n, resoudre = identite, impression = false, lienAbonnement 
     )}
 
     {n.couverture_url && (
-      <div className={`${container} pt-8`}>
-        <img src={resoudre(n.couverture_url)} alt={n.couverture_alt || ""} className="block w-full max-h-[660px] object-cover border border-filet" />
+      <div className="bg-encre">
+        <img src={resoudre(n.couverture_url)} alt={n.couverture_alt || ""} className="block w-full max-w-[1240px] mx-auto max-h-[700px] object-cover" />
       </div>
     )}
 
-    <div className={`${container} py-12 md:py-16 print:py-8`}>
-      <div className="max-w-[820px] space-y-14 print:space-y-10">
-        {n.blocs.map((b, i) => (
-          <section key={b.id || i} id={ancreBloc(numeroRubrique(i))} aria-labelledby={`rubrique-${i}`} className="scroll-mt-24">
-            <p id={`rubrique-${i}`} className="font-mono text-sm font-bold uppercase tracking-wider text-accent-text pb-2 mb-5 border-b-2 border-encre break-after-avoid">
-              {numeros[i] && <span className="text-foreground">{numeros[i]}</span>}
-              {b.rubrique ? <>{numeros[i] ? " — " : ""}{b.rubrique}</> : null}
-            </p>
-            <SonCtx.Provider value={{ numero: n.numero, rubrique: numeroRubrique(i) }}>
-              <ContenuBloc b={b} n={n} resoudre={resoudre} />
-            </SonCtx.Provider>
+    <div className="pt-12 md:pt-16 print:pt-8">
+      {n.blocs.map((b, i) => {
+        // Le bouton qui suit « Vie de l'asso » est affiché dans le panneau orange : seule son ancre reste ici
+        if (estBoutonVieAsso(n.blocs, i)) return null;
+        const panneau = estVieAsso(b.rubrique);
+        const bouton = panneau ? (n.blocs[boutonVieAsso(n.blocs, i)] as BlocBouton | undefined) : undefined;
+        const contenu = (
+          <SonCtx.Provider value={{ numero: n.numero, rubrique: numeroRubrique(i) }}>
+            <ContenuBloc b={b} n={n} resoudre={resoudre} />
+          </SonCtx.Provider>
+        );
+        return panneau ? (
+          <section key={b.id || i} id={ancreBloc(numeroRubrique(i))} aria-labelledby={`rubrique-${i}`} className="onde-panneau scroll-mt-24 bg-accent text-accent-foreground mb-12 md:mb-16 print:mb-8 break-inside-avoid">
+            <div className={`${container} py-10 sm:py-14`}>
+              <Etiquette id={`rubrique-${i}`} numero={numeros[i]} rubrique={b.rubrique} panneau />
+              <div className="mt-5">{contenu}</div>
+              {bouton?.libelle && bouton.lien && lienSur(bouton.lien) && (
+                <p id={ancreBloc(numeroRubrique(i + 1))} className="mt-8 scroll-mt-24">
+                  <Lien href={bouton.lien} className="inline-flex items-center justify-center min-h-[48px] px-6 bg-encre text-background font-extrabold text-[16px] hover:bg-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-encre">{bouton.libelle}</Lien>
+                </p>
+              )}
+            </div>
           </section>
-        ))}
-        <EncartDepot />
-        <PiedNumero lienAbonnement={lienAbonnement} />
+        ) : (
+          <section key={b.id || i} id={ancreBloc(numeroRubrique(i))} aria-labelledby={`rubrique-${i}`} className={`${container} scroll-mt-24`}>
+            <div className="border-t-[6px] border-encre pt-4 pb-12 md:pb-16 print:pb-8">
+              <Etiquette id={`rubrique-${i}`} numero={numeros[i]} rubrique={b.rubrique} />
+              <div className="mt-5">{contenu}</div>
+            </div>
+          </section>
+        );
+      })}
+      <div className={`${container} pb-12 md:pb-16 print:pb-8`}>
+        <div className="max-w-[860px] space-y-12 print:space-y-8">
+          <EncartDepot />
+          <PiedNumero lienAbonnement={lienAbonnement} />
+        </div>
       </div>
     </div>
   </article>

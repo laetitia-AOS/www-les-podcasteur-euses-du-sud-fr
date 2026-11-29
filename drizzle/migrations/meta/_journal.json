@@ -442,6 +442,13 @@
       "when": 1794990317238,
       "tag": "0062_podcasts_publics_vue",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1795985695485,
+      "tag": "0063_onde_gabarit_magazine_blocs",
+      "breakpoints": true
     }
   ]
 }

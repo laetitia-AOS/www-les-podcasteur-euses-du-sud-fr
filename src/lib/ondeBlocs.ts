@@ -68,8 +68,10 @@ export type PodcastOnde = {
   city_name: string | null;
   vignette_url: string | null;
   type_profil: string;
+  /** Lien d'écoute de la fiche (public). */
+  lien_ecoute?: string | null;
 };
-const PODCAST_COLONNES = "id, slug, nom_podcast, prenom, nom, city_name, vignette_url, type_profil";
+const PODCAST_COLONNES = "id, slug, nom_podcast, prenom, nom, city_name, vignette_url, type_profil, lien_ecoute";
 
 /** Podcasts des fiches validées de l'annuaire (pour choisir dans l'éditeur). */
 export const usePodcastsAnnuaire = () =>
@@ -100,6 +102,21 @@ export const usePodcastChoisi = (id?: string) =>
       return (data as PodcastOnde) ?? null;
     },
   });
+
+/** Fiches du bloc « Podcasts du réseau », relues dans l'annuaire : seules les fiches visibles publiquement reviennent. */
+export const usePodcastsChoisis = (ids: string[]) => {
+  const liste = [...new Set(ids.filter(Boolean))].sort();
+  return useQuery({
+    queryKey: ["onde-podcasts-choisis", liste],
+    enabled: liste.length > 0,
+    staleTime: 60 * 1000,
+    queryFn: async (): Promise<PodcastOnde[]> => {
+      const { data, error } = await supabase.from("podcasts_publics").select(PODCAST_COLONNES).in("id", liste);
+      if (error) throw error;
+      return (data || []) as PodcastOnde[];
+    },
+  });
+};
 
 const sansAccents = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-FR");
 
