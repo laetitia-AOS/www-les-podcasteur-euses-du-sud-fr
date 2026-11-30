@@ -176,7 +176,7 @@ const NumeroVue = ({ n, resoudre = identite, impression = false, lienAbonnement 
   const numeros = numerosAffiches(n.blocs);
   return (
   <ImpressionCtx.Provider value={impression}>
-  <article className={impression ? "onde-pdf" : undefined}>
+  <article className={`onde-magazine ${impression ? "onde-pdf" : ""}`}>
     <header className="bg-encre text-background mt-5 print:mt-0">
       <div className={`${container} pt-5 pb-10 sm:pt-6 sm:pb-14`}>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 font-mono text-[11px] sm:text-[13px] uppercase tracking-[0.08em] font-semibold">

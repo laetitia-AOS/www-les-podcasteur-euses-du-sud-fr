@@ -217,3 +217,7 @@
 
 /* L'Onde du Sud : sur le panneau orange « Vie de l'asso », les liens restent soulignés en encre au survol. */
 .onde-panneau a:hover { text-decoration-color: currentColor; }
+
+/* Typographie du magazine : largeur 72, capitales, espacement normal. */
+.onde-magazine h1, .onde-magazine h2, .onde-magazine h3 { letter-spacing: 0; }
+.onde-magazine .title-page, .onde-magazine .title-section { font-stretch: 72%; }

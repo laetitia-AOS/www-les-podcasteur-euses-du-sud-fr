@@ -134,7 +134,7 @@ describe("« Ce qu'on écoutera ensemble »", () => {
     };
     const m = emailNumero(n, { evenements: [{ id: "e1", titre: "Soirée", date_debut: "2026-12-12T18:00:00Z", podcasts_invites: invites }], podcasts: [], membres: {}, fiches }, { type: "copie" });
     expect(m.html).toContain("Ce qu'on écoutera ensemble");
-    expect(m.html).toContain("https://exemple.invalid/pochette.jpg");
+    expect(m.html).not.toContain("https://exemple.invalid/pochette.jpg"); // image externe : jamais son original dans l’e-mail
     expect(m.html).toContain("/ecouter/voix-du-port");
     expect(m.texte).toContain("Ce qu'on écoutera ensemble : 1. Voix du Port (Camille Durand)");
     expect(m.texte).toContain("2. Hors annuaire (Léa Martin) https://exemple.invalid/ecoute");

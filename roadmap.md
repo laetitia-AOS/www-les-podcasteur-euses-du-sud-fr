@@ -171,4 +171,12 @@
 - [x] Page de bienvenue : « L'équipe relit chaque fiche avant de la mettre en ligne »
 - [x] Phrase de soutien sous le paiement (Adhérer) et dans la bienvenue
 - [ ] Reformulations hors chantier (accueil, tableau Adhérer, pied de L'Onde, espace membre, relance « sursis ») — en attente de validation de Laetitia
-- [ ] L'Onde : en-tête noir, bloc adhésion orange (page, e-mail, PDF) — en attente de feu vert
+- [x] L'Onde : en-tête noir et panneau « Vie de l'asso » orange (page, e-mail, PDF), gabarit du 29 novembre
+
+## L'Onde — gabarit magazine (29 novembre)
+- [x] Gabarit page / e-mail et ajouts éditeur
+- [x] Images e-mail réduites vérifiées et fonctions déployées
+- [x] Tests serveur et parcours sur un numéro fictif, puis suppression
+- [x] Captures ordinateur / téléphone et revue SEO (deux alertes sur le domaine technique, domaine www conservé)
+- [ ] Résultat du scan sécurité approfondi — analyse lancée, notification attendue
+- [x] Vérification finale : brouillon n°1 intact, aucun envoi, aucune publication

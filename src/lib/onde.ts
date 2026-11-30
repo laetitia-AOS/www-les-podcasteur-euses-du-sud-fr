@@ -237,7 +237,8 @@ export const moisPrecedent = (mois: string) => {
 export const periodeAdhesions = (mois: string) => {
   const d = lireMois(mois);
   if (!d) return null;
-  const avant = lireMois(moisPrecedent(mois))!;
+  const avant = lireMois(moisPrecedent(mois));
+  if (!avant) return null;
   return {
     debut: `${avant.a}-${String(avant.m).padStart(2, "0")}-25`,
     fin: `${d.a}-${String(d.m).padStart(2, "0")}-24`,
@@ -402,7 +403,7 @@ export const manquesPublication = (n: Pick<NumeroOnde, "titre" | "chapeau" | "co
       if ((b.texte || "").length > LIMITES_ONDE.presentation) m.push(`${q} : le texte est trop long (${LIMITES_ONDE.presentation} caractères au maximum).`);
       b.podcasts.forEach((p, k) => {
         if ((p.texte || "").length > LIMITES_ONDE.reseauTexte) m.push(`${q} : le texte du podcast ${k + 1} est trop long (${LIMITES_ONDE.reseauTexte} caractères au maximum).`);
-        if ((p.lien || "").trim() && !lienHttps(p.lien!.trim())) m.push(`${q} : le lien « Réécouter » du podcast ${k + 1} doit commencer par https://`);
+        if ((p.lien || "").trim() && !lienHttps((p.lien || "").trim())) m.push(`${q} : le lien « Réécouter » du podcast ${k + 1} doit commencer par https://`);
       });
     }
     if (b.type === "nouveaux_membres" && !b.mois) m.push(`${q} : le mois.`);

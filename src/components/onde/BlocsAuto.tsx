@@ -166,7 +166,7 @@ export const VuePodcast = ({ b, n, resoudre }: { b: BlocPodcast; n: NumeroOnde; 
   const createur = p ? fullName(p.prenom, p.nom) : "";
   const ville = p ? cleanCity(p.city_name) : "";
   const href = p ? ficheHref(p) : "";
-  const ecoute = p && lienHttps((p.lien_ecoute || "").trim()) ? p.lien_ecoute!.trim() : null;
+  const ecoute = p && lienHttps((p.lien_ecoute || "").trim()) ? (p.lien_ecoute || "").trim() : null;
   const extrait: BlocAudio | undefined = b.url
     ? { id: b.id, type: "audio", url: b.url, titre: b.titre || (nomPodcast ? `Extrait de ${nomPodcast}` : "Extrait"), podcast: nomPodcast, createur, lien: href }
     : undefined;
@@ -225,14 +225,15 @@ export const VuePodcastsReseau = ({ b }: { b: BlocPodcastsReseau }) => {
       {b.podcasts.length > 0 && isLoading ? <Attente /> : cartes.length > 0 && (
         <ul className={`grid gap-4 ${cartes.length > 1 ? "md:grid-cols-2" : "max-w-[640px]"}`}>
           {cartes.map(({ x, p }) => {
-            const nom = titreFiche(p!);
-            const qui = [fullName(p!.prenom, p!.nom), cleanCity(p!.city_name)].filter((v) => v && v !== nom).join(" · ");
-            const href = ficheHref(p!);
-            const lien = lienHttps((x.lien || "").trim()) ? x.lien!.trim() : null;
+            if (!p) return null;
+            const nom = titreFiche(p);
+            const qui = [fullName(p.prenom, p.nom), cleanCity(p.city_name)].filter((v) => v && v !== nom).join(" · ");
+            const href = ficheHref(p);
+            const lien = lienHttps((x.lien || "").trim()) ? (x.lien || "").trim() : null;
             return (
               <li key={x.podcast_id} className="border-2 border-encre bg-surface p-4 flex gap-4 break-inside-avoid">
-                {p!.vignette_url
-                  ? <ImageLegere src={p!.vignette_url} largeur={96} hauteur={96} loading="lazy" className="w-24 h-24 shrink-0 object-cover border-2 border-encre" />
+                {p.vignette_url
+                  ? <ImageLegere src={p.vignette_url} largeur={96} hauteur={96} loading="lazy" className="w-24 h-24 shrink-0 object-cover border-2 border-encre" />
                   : <span className="w-24 h-24 shrink-0 bg-primary border-2 border-encre" aria-hidden />}
                 <div className="min-w-0 space-y-1.5">
                   <h3 className="font-bold text-[19px] leading-tight [font-stretch:100%] tracking-normal">

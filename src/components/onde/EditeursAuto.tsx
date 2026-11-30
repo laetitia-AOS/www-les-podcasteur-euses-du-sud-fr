@@ -232,7 +232,7 @@ export const EditeurPodcastsReseau = ({ b, pid, onChange }: { b: BlocPodcastsRes
                       <Input id={`${lid}-texte`} value={x.texte || ""} placeholder="Ex. : Invitée de la matinale le 12 novembre" onChange={(e) => majLigne(k, { texte: e.target.value })} />
                     </Champ>
                     <Champ id={`${lid}-lien`} label="Lien « Réécouter »" aide="Facultatif. Une adresse complète qui commence par https://">
-                      <Input id={`${lid}-lien`} type="url" inputMode="url" placeholder="https://…" value={x.lien || ""} aria-invalid={!!(x.lien || "").trim() && !lienHttps(x.lien!.trim())} onChange={(e) => majLigne(k, { lien: e.target.value })} />
+                      <Input id={`${lid}-lien`} type="url" inputMode="url" placeholder="https://…" value={x.lien || ""} aria-invalid={!!(x.lien || "").trim() && !lienHttps((x.lien || "").trim())} onChange={(e) => majLigne(k, { lien: e.target.value })} />
                     </Champ>
                   </div>
                 </li>

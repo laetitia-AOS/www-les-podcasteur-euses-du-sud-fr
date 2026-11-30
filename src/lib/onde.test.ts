@@ -156,3 +156,31 @@ describe("« Ce qui bouge » et « À l'écoute »", () => {
     expect(altCouverture(base)).toBe("Couverture de L'Onde du Sud n°1, décembre 2026");
   });
 });
+
+describe("nouveaux champs du gabarit magazine", () => {
+  const p = { podcast_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", texte: "Un passage à la radio", lien: "https://exemple.invalid/replay" };
+  const reseau = { id: "reseau", type: "podcasts_reseau" as const, rubrique: "Le réseau à l'antenne", podcasts: [p] };
+  it("Podcasts du réseau : 1 à 6 fiches", () => {
+    expect(manquesPublication({ ...base, blocs: [reseau] })).toEqual([]);
+    expect(manquesPublication({ ...base, blocs: [{ ...reseau, podcasts: [] }] }).join()).toContain("au moins un podcast");
+    expect(manquesPublication({ ...base, blocs: [{ ...reseau, podcasts: Array(7).fill(p) }] }).join()).toContain("6 podcasts au maximum");
+  });
+  it("texte court : 200 caractères et lien https seulement", () => {
+    expect(manquesPublication({ ...base, blocs: [{ ...reseau, podcasts: [{ ...p, texte: "a".repeat(200) }] }] })).toEqual([]);
+    expect(manquesPublication({ ...base, blocs: [{ ...reseau, podcasts: [{ ...p, texte: "a".repeat(201) }] }] }).join()).toContain("200 caractères");
+    expect(manquesPublication({ ...base, blocs: [{ ...reseau, podcasts: [{ ...p, lien: "http://exemple.invalid" }] }] }).join()).toContain("doit commencer par https://");
+  });
+  it("légende facultative : 200 caractères", () => {
+    const galerie = { id: "g", type: "images" as const, rubrique: "Galerie", images: [{ url: "https://exemple.invalid/a.jpg", alt: "Au micro" }] };
+    expect(manquesPublication({ ...base, blocs: [galerie] })).toEqual([]);
+    expect(manquesPublication({ ...base, blocs: [{ ...galerie, legende: "a".repeat(200) }] })).toEqual([]);
+    expect(manquesPublication({ ...base, blocs: [{ ...galerie, legende: "a".repeat(201) }] }).join()).toContain("200 caractères");
+  });
+  it("titre et introduction des événements : facultatifs, limites du bloc Texte", () => {
+    const evt = { id: "e", type: "evenements" as const, rubrique: "Agenda", evenements: ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"] };
+    expect(manquesPublication({ ...base, blocs: [evt] })).toEqual([]);
+    expect(manquesPublication({ ...base, blocs: [{ ...evt, titre: "a".repeat(120), texte: "a".repeat(5000) }] })).toEqual([]);
+    expect(manquesPublication({ ...base, blocs: [{ ...evt, titre: "a".repeat(121), texte: "a".repeat(5001) }] }).join()).toContain("120 caractères");
+    expect(manquesPublication({ ...base, blocs: [{ ...evt, texte: "a".repeat(5001) }] }).join()).toContain("5000 caractères");
+  });
+});
