@@ -178,5 +178,5 @@
 - [x] Images e-mail réduites vérifiées et fonctions déployées
 - [x] Tests serveur et parcours sur un numéro fictif, puis suppression
 - [x] Captures ordinateur / téléphone et revue SEO (deux alertes sur le domaine technique, domaine www conservé)
-- [ ] Résultat du scan sécurité approfondi — analyse lancée, notification attendue
+- [x] Résultat du scan sécurité approfondi : 7 avertissements, aucun critique/élevé ; analyse sur la version 9992b8c (avant les dernières corrections). Deux concernent L'Onde : liens temporaires d'aperçu encore valables jusqu'à 1 h après retrait du rôle, réabonnement public d'une adresse désinscrite. Les autres concernent avis, messages/devis studios, rapport hebdomadaire et confirmations d'événement. Aucun changement de ces règles dans ce chantier.
 - [x] Vérification finale : brouillon n°1 intact, aucun envoi, aucune publication
