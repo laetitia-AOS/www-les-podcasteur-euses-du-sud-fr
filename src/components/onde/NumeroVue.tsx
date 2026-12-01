@@ -6,10 +6,11 @@ import BoutonEcoute, { type Resoudre } from "@/components/onde/BoutonEcoute";
 import { VueEvenements, VueNouveauxMembres, VuePodcast, VuePodcastsReseau, texteBloc, titreBloc } from "@/components/onde/BlocsAuto";
 import { VueDepot } from "@/components/onde/BlocDepot";
 import EncartDepot from "@/components/onde/EncartDepot";
+import { AVIS_CHOIX, AVIS_QUESTION, lienAvis } from "../../../supabase/functions/_shared/onde-gabarit";
 import PiedNumero from "@/components/onde/PiedNumero";
 import { ImpressionCtx, QrEcoute, QrLien, SonCtx, useImpression } from "@/components/onde/impressionOnde";
 import { ANCRE_ECOUTER, ancreBloc } from "@/lib/ondePied";
-import { container, btnPrimary, linkUnderline } from "@/lib/pds";
+import { container, btnPrimary, btnSecondary, linkUnderline } from "@/lib/pds";
 import {
   NOM_ONDE, boutonVieAsso, estBoutonVieAsso, estVieAsso, lienHttps, lienSur, moisAnnee, numeroRubrique, numerosAffiches, positionImage,
   type Bloc, type BlocBouton, type BlocCeQuiBouge, type BlocImages, type BlocTexte, type Chiffre, type NumeroOnde,
@@ -271,6 +272,16 @@ const NumeroVue = ({ n, resoudre = identite, impression = false, lienAbonnement 
       <div className={`${container} pb-12 md:pb-16 print:pb-8`}>
         <div className="max-w-[860px] space-y-12 print:space-y-8">
           <EncartDepot />
+          {!impression && (
+            <aside aria-labelledby="avis-numero" className="print:hidden">
+              <p id="avis-numero" className="text-[20px] sm:text-[22px] font-extrabold leading-tight">{AVIS_QUESTION}</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {AVIS_CHOIX.map((c) => (
+                  <Link key={c.valeur} to={lienAvis(n.id, c.valeur)} rel="nofollow" className={btnSecondary}>{c.libelle}</Link>
+                ))}
+              </div>
+            </aside>
+          )}
           <PiedNumero lienAbonnement={lienAbonnement} />
         </div>
       </div>

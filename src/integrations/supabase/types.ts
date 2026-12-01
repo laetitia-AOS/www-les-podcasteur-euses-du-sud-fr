@@ -991,6 +991,36 @@ export type Database = {
         }
         Relationships: []
       }
+      onde_avis: {
+        Row: {
+          cree_le: string
+          id: string
+          numero_id: string
+          valeur: string
+        }
+        ComputedFields: never
+        Insert: {
+          cree_le?: string
+          id?: string
+          numero_id: string
+          valeur: string
+        }
+        Update: {
+          cree_le?: string
+          id?: string
+          numero_id?: string
+          valeur?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onde_avis_numero_id_fkey"
+            columns: ["numero_id"]
+            isOneToOne: false
+            referencedRelation: "onde_numeros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       onde_depots: {
         Row: {
           accord_publication: boolean
@@ -2240,6 +2270,11 @@ export type Database = {
         Returns: Json
       }
       onde_agenda_etat: { Args: Record<PropertyKey, never>; Returns: Json }
+      onde_avis_bilan: { Args: { _numero: string }; Returns: Json }
+      onde_avis_voter: {
+        Args: { _numero: string; _valeur: string }
+        Returns: Json
+      }
       onde_bloc_depot: {
         Args: { b: Json; n: number; publier: boolean }
         Returns: Json

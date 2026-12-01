@@ -297,6 +297,24 @@ describe("gabarit « magazine » de l'e-mail", () => {
     expect(e.html).toContain("Speed meeting puis trois podcasts d'ici.");
   });
 
+  it("avis anonyme juste avant le pied fixe : mêmes liens pour tout le monde, avec les paramètres utm", () => {
+    const base = "https://www.les-podcasteur-euses-du-sud.fr/onde/avis?n=11111111-1111-1111-1111-111111111111";
+    const utm = "utm_source=onde-du-sud&utm_medium=email&utm_campaign=n1";
+    expect(e.html).toContain("Ce numéro t'a plu ?");
+    expect(e.html).toContain(`<a href="${base}&amp;v=oui&amp;${utm.replace(/&/g, "&amp;")}"`);
+    expect(e.html).toContain(`<a href="${base}&amp;v=bof&amp;${utm.replace(/&/g, "&amp;")}"`);
+    expect(e.html).toContain(">👍 Oui</a>");
+    expect(e.html).toContain(">👎 Bof</a>");
+    expect(e.texte).toContain(`Ce numéro t'a plu ? Oui : ${base}&v=oui&${utm} · Bof : ${base}&v=bof&${utm}`);
+    expect(e.html.indexOf("Ce numéro t'a plu ?")).toBeGreaterThan(e.html.indexOf("Lire le numéro complet"));
+    expect(e.html.indexOf("Ce numéro t'a plu ?")).toBeLessThan(e.html.lastIndexOf("Recevoir L'Onde chaque mois"));
+    // Rien qui désigne la personne : les liens ne changent pas d'un destinataire à l'autre
+    const autre = emailNumero(n, c, { type: "abonne", lienDesinscription: "https://www.les-podcasteur-euses-du-sud.fr/onde/desinscription?jeton=99999999-9999-9999-9999-999999999999" });
+    const liens = (h: string) => [...h.matchAll(/href="([^"]*\/onde\/avis[^"]*)"/g)].map((m) => m[1]);
+    expect(liens(autre.html)).toEqual(liens(e.html));
+    expect(liens(e.html)).toHaveLength(2);
+  });
+
   it("galerie de 3 photos : rangée de vignettes carrées, légende sans HTML interprété, pas de « Voir les 3 photos »", () => {
     for (const f of ["a", "b", "c"]) {
       expect(e.html).toMatch(new RegExp(`<img src="[^"]+/${f}\\.jpg\\?l=1120&amp;c=1" width="176" height="176"`));

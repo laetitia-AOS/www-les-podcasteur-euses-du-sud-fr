@@ -55,6 +55,7 @@ const OndeNumero = lazy(() => import("./pages/OndeNumero"));
 const OndeConfirmer = lazy(() => import("./pages/OndeConfirmer"));
 const OndeDesinscription = lazy(() => import("./pages/OndeDesinscription"));
 const OndeDeposer = lazy(() => import("./pages/OndeDeposer"));
+const OndeAvis = lazy(() => import("./pages/OndeAvis"));
 const AdminOnde = lazy(() => import("./pages/AdminOnde"));
 const AdminOndeNumero = lazy(() => import("./pages/AdminOndeNumero"));
 const AdminOndeApercu = lazy(() => import("./pages/AdminOndeApercu"));
@@ -119,6 +120,7 @@ const App = () => (
             <Route path="/onde/confirmer" element={<OndeConfirmer />} />
             <Route path="/onde/desinscription" element={<OndeDesinscription />} />
             <Route path="/onde/deposer" element={<OndeDeposer />} />
+            <Route path="/onde/avis" element={<OndeAvis />} />
             <Route path="/onde/:slug" element={<OndeNumero />} />
             {/* Liens courts imprimés dans la version PDF d'un numéro (QR codes) */}
             <Route path="/o/:numero" element={<OndeLienCourt />} />

@@ -95,3 +95,20 @@ export const imageLegere = (url: string | null | undefined, largeur: number, hau
   if (RE_ONDE.test(u)) return `${u}?l=${LARGEUR_PHOTO_EMAIL}${hauteur ? "&c=1" : ""}`;
   return null;
 };
+
+// ——— Encart de dépôt et avis de fin de numéro (mêmes textes sur la page et dans l'e-mail) ———
+
+/** Encart pointillé en bas de chaque numéro : première phrase en gras, puis le texte. */
+export const ENCART_DEPOT_ACCROCHE = "L'Onde du Sud, c'est aussi toi.";
+export const ENCART_DEPOT_TEXTE = "Depuis ton espace membre, partage un son, une news, une ressource ou un projet : l'équipe choisit ce qu'elle intègre aux prochains numéros, selon ses choix éditoriaux. Dépôts avant le 25 du mois.";
+
+/** Avis anonyme, juste avant le pied fixe : deux liens identiques pour tout le monde, sans rien qui désigne la personne. */
+export const AVIS_QUESTION = "Ce numéro t'a plu ?";
+export const AVIS_CHOIX = [
+  { valeur: "oui", libelle: "👍 Oui", court: "Oui" },
+  { valeur: "bof", libelle: "👎 Bof", court: "Bof" },
+] as const;
+export type ValeurAvis = (typeof AVIS_CHOIX)[number]["valeur"];
+export const ONDE_AVIS = "/onde/avis";
+export const lienAvis = (numeroId: string, valeur: ValeurAvis) => `${ONDE_AVIS}?n=${numeroId}&v=${valeur}`;
+export const AVIS_MERCI = "Ton avis nous aide à faire L'Onde.";

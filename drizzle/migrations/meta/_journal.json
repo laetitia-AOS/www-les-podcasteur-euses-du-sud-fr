@@ -463,6 +463,13 @@
       "when": 1796143264643,
       "tag": "0065_onde_texte_image",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796144795156,
+      "tag": "0066_onde_avis",
+      "breakpoints": true
     }
   ]
 }

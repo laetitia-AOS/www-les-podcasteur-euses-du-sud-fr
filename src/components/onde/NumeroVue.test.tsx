@@ -146,3 +146,17 @@ describe("NumeroVue — galerie", () => {
     expect(c.querySelector("figcaption")?.textContent).toBe("Photos : Alex");
   });
 });
+
+describe("NumeroVue — avis en fin de numéro", () => {
+  it("« Ce numéro t'a plu ? » avec deux liens vers /onde/avis, sans rien d'autre que le numéro et la réponse", () => {
+    const { container } = render(<MemoryRouter><NumeroVue n={numero} /></MemoryRouter>);
+    expect(container.textContent).toContain("Ce numéro t'a plu ?");
+    const liens = [...container.querySelectorAll('a[href^="/onde/avis"]')];
+    expect(liens.map((a) => a.getAttribute("href"))).toEqual([`/onde/avis?n=${numero.id}&v=oui`, `/onde/avis?n=${numero.id}&v=bof`]);
+    expect(liens.map((a) => a.textContent)).toEqual(["👍 Oui", "👎 Bof"]);
+  });
+  it("absent de la version PDF", () => {
+    const { container } = render(<MemoryRouter><NumeroVue n={numero} impression /></MemoryRouter>);
+    expect(container.querySelector('a[href^="/onde/avis"]')).toBeNull();
+  });
+});

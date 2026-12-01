@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { BadgeEnvoi, BadgeStatut, btnIcone, dateHeure, messageOnde, useEnvoisResume, useNomsEquipe } from "@/components/onde/adminOnde";
+import { AvisNumero, BadgeEnvoi, BadgeStatut, btnIcone, dateHeure, messageOnde, useEnvoisResume, useNomsEquipe } from "@/components/onde/adminOnde";
 import { BoutonFichier, Champ, ChampTexteRiche } from "@/components/onde/champsOnde";
 import { EditeurEvenements, EditeurNouveauxMembres, EditeurPodcast, EditeurPodcastsReseau } from "@/components/onde/EditeursAuto";
 import ApercuEmailOnde from "@/components/onde/ApercuEmailOnde";
@@ -583,6 +583,7 @@ const AdminOndeNumero = () => {
           )}
 
           {publie && <EnvoiOnde numeroId={n.id} numero={n.numero} modifie={etat.t !== "ok"} />}
+          {publie && <AvisNumero numeroId={n.id} />}
 
           <section aria-labelledby="s-numero" className="space-y-5">
             <h2 id="s-numero" className="font-bold text-xl border-b-2 border-encre pb-2">Le numéro</h2>

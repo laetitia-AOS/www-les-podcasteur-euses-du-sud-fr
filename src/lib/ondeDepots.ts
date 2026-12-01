@@ -56,8 +56,8 @@ export const PARTAGER_RESSOURCES = "Partager des ressources avec le réseau dans
 /** « Ce mois-ci, 3 dépôts. » (même phrase dans l'e-mail : supabase/functions/_shared/onde-email.ts) */
 export const phraseDepots = (n: number) =>
   n <= 0 ? "Ce mois-ci, pas encore de dépôt." : `Ce mois-ci, ${n} dépôt${n > 1 ? "s" : ""}.`;
-export const texteEncartDepot = (n: number) =>
-  `L'Onde du Sud est faite avec les sons de ses membres. ${phraseDepots(n)} Dépose le tien avant le 25 pour le prochain numéro.`;
+/** Encart en bas de chaque numéro : mêmes textes que l'e-mail. */
+export { ENCART_DEPOT_ACCROCHE, ENCART_DEPOT_TEXTE } from "../../supabase/functions/_shared/onde-gabarit";
 /** Compteur de l'admin de L'Onde. */
 export const compteurAdminDepots = (n: number) =>
   n <= 0 ? "Pas encore de nouveau dépôt ce mois-ci" : `${n} nouveau${n > 1 ? "x" : ""} dépôt${n > 1 ? "s" : ""} ce mois-ci`;

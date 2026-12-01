@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CASE_ACCORD, CASE_AUTOPROMO, CASE_DROITS, REGLE_AUTOPROMO, TYPES_DEPOT, compteurAdminDepots, creditDepot, erreursDepot, etiquetteDepot, phraseDepots,
-  statutMembre, texteEncartDepot, type ChampsDepot,
+  statutMembre, ENCART_DEPOT_ACCROCHE, ENCART_DEPOT_TEXTE, type ChampsDepot,
 } from "./ondeDepots";
 import { cheminFichier, fichiersNumero, manquesPublication, TYPES_BLOCS, type NumeroOnde } from "./onde";
 import {
@@ -71,7 +71,8 @@ describe("compteur et encart", () => {
     expect(phraseDepots(3)).toBe("Ce mois-ci, 3 dépôts.");
     expect(phraseDepots(1)).toBe("Ce mois-ci, 1 dépôt.");
     expect(compteurAdminDepots(3)).toBe("3 nouveaux dépôts ce mois-ci");
-    expect(texteEncartDepot(3)).toBe("L'Onde du Sud est faite avec les sons de ses membres. Ce mois-ci, 3 dépôts. Dépose le tien avant le 25 pour le prochain numéro.");
+    expect(ENCART_DEPOT_ACCROCHE).toBe("L'Onde du Sud, c'est aussi toi.");
+    expect(ENCART_DEPOT_TEXTE).toBe("Depuis ton espace membre, partage un son, une news, une ressource ou un projet : l'équipe choisit ce qu'elle intègre aux prochains numéros, selon ses choix éditoriaux. Dépôts avant le 25 du mois.");
     for (const n of [0, 1, 7]) expect(phraseEmail(n)).toBe(phraseDepots(n));
   });
 });
@@ -123,8 +124,14 @@ describe("e-mail du numéro et retour au déposant", () => {
     expect(e.html).toContain("Déposé par <a href=\"https://www.les-podcasteur-euses-du-sud.fr/annuaire/camille-durand?utm_source=onde-du-sud");
   });
 
-  it("porte l'encart avec le nombre de dépôts du mois et le bouton « Déposer pour L'Onde »", () => {
-    expect(e.texte).toContain("Ce mois-ci, 4 dépôts. Dépose le tien avant le 25 pour le prochain numéro.");
+  it("porte le nouvel encart, sans nombre de dépôts, et le lien « Déposer pour L'Onde »", () => {
+    expect(e.html).toContain(`<strong>${ENCART_DEPOT_ACCROCHE}</strong> ${ENCART_DEPOT_TEXTE}`);
+    for (const sortie of [e.html, e.texte]) {
+      expect(sortie).toContain(ENCART_DEPOT_TEXTE);
+      expect(sortie).not.toContain("faite avec les sons de ses membres");
+      expect(sortie).not.toContain("Ce mois-ci, 4 dépôts");
+    }
+    expect(e.texte).toContain(`${ENCART_DEPOT_ACCROCHE} ${ENCART_DEPOT_TEXTE}\nDéposer pour L'Onde : `);
     expect(e.html).toContain("Déposer pour L'Onde");
     expect(e.html).toContain(`${LIEN_DEPOSER}?utm_source=onde-du-sud`);
   });

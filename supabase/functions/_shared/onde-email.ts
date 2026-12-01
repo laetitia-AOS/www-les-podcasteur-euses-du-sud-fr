@@ -3,7 +3,7 @@
 // Mise en page pour les messageries : tableaux, 600 px, styles en ligne, texte lisible sans images, version texte brut.
 import { invitesEvenement, type FicheInvite, type InviteAffiche } from "./invites.ts";
 import { lienHttps, numerosAffiches } from "./onde-numerotation.ts";
-import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement, plageDatesOnde, minuitParis, positionImage, GALERIE_PAR_LIGNE } from "./onde-gabarit.ts";
+import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement, plageDatesOnde, minuitParis, positionImage, GALERIE_PAR_LIGNE, AVIS_CHOIX, AVIS_QUESTION, ENCART_DEPOT_ACCROCHE, ENCART_DEPOT_TEXTE, lienAvis } from "./onde-gabarit.ts";
 
 export const SITE = "https://www.les-podcasteur-euses-du-sud.fr";
 export const ONDE_EXPEDITEUR = "L'Onde du Sud <onde@les-podcasteur-euses-du-sud.fr>";
@@ -37,10 +37,6 @@ export const lienDonValide = (l?: string | null): l is string =>
 /** « Ce mois-ci, 3 dépôts. » (même phrase sur le site : src/lib/ondeDepots.ts) */
 export const phraseDepots = (n: number) =>
   n <= 0 ? "Ce mois-ci, pas encore de dépôt." : `Ce mois-ci, ${n} dépôt${n > 1 ? "s" : ""}.`;
-/** Encart fixe en bas de chaque numéro (page et e-mail). */
-export const texteEncartDepot = (n: number) =>
-  `L'Onde du Sud est faite avec les sons de ses membres. ${phraseDepots(n)} Dépose le tien avant le 25 pour le prochain numéro.`;
-
 // Charte du site : bleu, orange, encre, fond, filets, blanc (« dehors » : marge autour de la lettre).
 const C = { bleu: "#1530B8", orange: "#F28C28", encre: "#0F0F12", fond: "#F3F2EE", filet: "#C9C7BF", blanc: "#FFFFFF", gris: "#55555C", grisClair: "#B9B8B2", dehors: "#E3E1DA" };
 const POLICE = "Archivo, Arial, Helvetica, sans-serif";
@@ -662,7 +658,15 @@ export const emailNumero = (n: NumeroEmail, ctx: ContexteEmail, mode: ModeEmail)
   const quand = `n°${n.numero} · ${moisAnnee(n.mois)}`;
   const numeros = numerosAffiches(n.blocs);
   const blocs = n.blocs.map((b, i) => rendreBloc(b, i, n, ctx, numeros[i])).filter((r): r is NonNullable<Rendu> => !!r);
-  const encart = texteEncartDepot(ctx.depotsCeMois ?? 0);
+  const encart = `${ENCART_DEPOT_ACCROCHE} ${ENCART_DEPOT_TEXTE}`;
+  // Avis anonyme : mêmes liens pour tous les destinataires
+  const avis = AVIS_CHOIX.map((c) => ({ ...c, href: lienSite(lienAvis(n.id, c.valeur), n.numero) }));
+  const avisHtml = `<tr><td class="marge" style="padding:24px 28px 0 28px;">
+<p style="margin:0 0 12px 0;font-family:${POLICE};font-size:17px;line-height:24px;font-weight:800;color:${C.encre};">${esc(AVIS_QUESTION)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>${avis
+    .map((c, k) => `<td style="padding-right:${k < avis.length - 1 ? 10 : 0}px;">${bouton(c.href, c.libelle, C.blanc, C.encre)}</td>`).join("")}</tr></table>
+</td></tr>`;
+  const avisTexte = `${AVIS_QUESTION} ${avis.map((c) => `${c.court} : ${c.href}`).join(" · ")}`;
   const don = lienDonValide(ctx.lienDon?.trim()) ? ctx.lienDon!.trim() : null;
   const boutonsPied: [string, string, string, string][] = [
     [lienSite(LIEN_INSCRIPTION, n.numero), PIED_ABONNEMENT, C.blanc, C.encre],
@@ -756,13 +760,14 @@ ${blocs.map(cadreBloc).join("\n")}
 <tr><td class="marge" style="padding:24px 28px 0 28px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
 <td style="padding:18px;border:2px dashed ${C.bleu};font-family:${POLICE};font-size:15px;line-height:23px;color:${C.encre};">
-<p style="margin:0;">${esc(encart)}</p>
+<p style="margin:0;"><strong>${esc(ENCART_DEPOT_ACCROCHE)}</strong> ${esc(ENCART_DEPOT_TEXTE)}</p>
 ${lienFleche(lienSite(LIEN_DEPOSER, n.numero), "Déposer pour L'Onde")}
 </td></tr></table>
 </td></tr>
 <tr><td class="marge" style="padding:24px 28px 0 28px;">
 ${boutonPlein(page, "Lire le numéro complet", C.encre, C.fond, true)}
 </td></tr>
+${avisHtml}
 ${piedNumeroHtml}
 <tr><td class="marge" style="padding:20px 28px;border-top:1px solid ${C.filet};font-family:${MONO};font-size:11px;line-height:17px;color:${C.gris};">
 ${piedHtml}
@@ -790,6 +795,8 @@ ${piedHtml}
     `Déposer pour L'Onde : ${lienSite(LIEN_DEPOSER, n.numero)}`,
     "",
     `Lire le numéro complet : ${page}`,
+    "",
+    avisTexte,
     "",
     piedNumeroTexte,
     "",

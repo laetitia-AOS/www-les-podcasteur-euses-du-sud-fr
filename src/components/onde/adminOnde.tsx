@@ -73,3 +73,22 @@ export const BadgeEnvoi = ({ envoi }: { envoi?: { statut: string; termine_le: st
   ) : (
     <span className="font-mono text-[11px] uppercase tracking-wider border border-destructive text-destructive px-1.5">Envoi à reprendre</span>
   );
+
+/** « Avis : 👍 3 · 👎 1 » : total des avis anonymes d'un numéro (la base ne répond qu'aux admins et éditeur·ices). */
+export const AvisNumero = ({ numeroId }: { numeroId: string }) => {
+  const { data, isError } = useQuery({
+    queryKey: ["onde-avis", numeroId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("onde_avis_bilan", { _numero: numeroId });
+      if (error) throw error;
+      const b = (data || {}) as { oui?: number; bof?: number };
+      return { oui: Number(b.oui) || 0, bof: Number(b.bof) || 0 };
+    },
+  });
+  if (isError || !data) return null;
+  return (
+    <p className="font-mono text-[15px]" data-testid="onde-avis-bilan">
+      Avis : <span aria-label={`${data.oui} oui`}>👍 {data.oui}</span> · <span aria-label={`${data.bof} bof`}>👎 {data.bof}</span>
+    </p>
+  );
+};
