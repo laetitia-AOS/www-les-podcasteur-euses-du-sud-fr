@@ -96,6 +96,8 @@ export const VueEvenements = ({ b }: { b: BlocEvenements }) => {
             const pds = estRendezVousPds(e);
             const lieu = isOnline(e) ? "En ligne" : (e.lieu || "").trim();
             const origine = origineEvenement(e);
+            const aInvites = invitesEvenement(e.podcasts_invites, fiches).length > 0;
+            const format = !aInvites ? (e.sous_titre || "").trim() : "";
             return (
               <li key={e.id} className="border-2 border-encre bg-surface flex flex-col break-inside-avoid">
                 <div className="bg-encre text-background p-4 sm:p-5">
@@ -112,10 +114,14 @@ export const VueEvenements = ({ b }: { b: BlocEvenements }) => {
                     </p>
                   )}
                 </div>
-                {(origine || invitesEvenement(e.podcasts_invites, fiches).length > 0) && (
+                {(origine || aInvites || format) && (
                   <div className="p-4 sm:p-5 space-y-3">
                     {origine && <p className="text-sm font-bold text-accent-text">{origine}</p>}
                     <InvitesEvenement invites={e.podcasts_invites} fiches={fiches} titreEvt={titre} />
+                    {format && <div>
+                      <p className="font-mono text-[12px] uppercase font-semibold text-muted-foreground">LE FORMAT DE LA SOIRÉE</p>
+                      <p className="mt-3 text-[15px] leading-relaxed text-encre">{format}</p>
+                    </div>}
                   </div>
                 )}
                 {pds && e.inscription_activee ? (

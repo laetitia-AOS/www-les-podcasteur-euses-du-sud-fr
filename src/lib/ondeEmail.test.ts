@@ -41,6 +41,29 @@ const lien = "https://www.les-podcasteur-euses-du-sud.fr/onde/desinscription?jet
 describe("e-mail d'un numéro", () => {
   const abonne = emailNumero(numero, ctx, { type: "abonne", lienDesinscription: lien });
 
+  it("reprend le format d'une carte sans invités et échappe son contenu", () => {
+    const e = emailNumero(numero, { ...ctx, evenements: [{ ...ctx.evenements[0], origine: "pds", podcasts_invites: [], sous_titre: "Binômes puis écoute <ensemble> & échanges." }] }, { type: "copie" });
+    expect(e.html).toContain("LE FORMAT DE LA SOIRÉE");
+    expect(e.html).toContain("Binômes puis écoute &lt;ensemble&gt; &amp; échanges.");
+    expect(e.html).not.toContain("<ensemble>");
+    expect(e.texte).toContain("LE FORMAT DE LA SOIRÉE : Binômes puis écoute <ensemble> & échanges.");
+  });
+
+  it("ne rajoute pas le format quand la carte a des invités", () => {
+    const e = emailNumero(numero, { ...ctx, evenements: [{ ...ctx.evenements[0], origine: "pds", sous_titre: "Format à ne pas ajouter", podcasts_invites: [{ nom_podcast: "Voix fictives", host: "Camille Exemple" }] }] }, { type: "copie" });
+    for (const v of [e.html, e.texte]) {
+      expect(v).toContain("Ce qu'on écoutera ensemble");
+      expect(v).not.toContain("Format à ne pas ajouter");
+      expect(v).not.toContain("LE FORMAT DE LA SOIRÉE");
+    }
+  });
+
+  it("n'affiche pas de bande de format pour un sous-titre vide", () => {
+    const e = emailNumero(numero, { ...ctx, evenements: [{ ...ctx.evenements[0], origine: "pds", sous_titre: "  ", podcasts_invites: [] }] }, { type: "copie" });
+    expect(e.html).not.toContain("LE FORMAT DE LA SOIRÉE");
+    expect(e.texte).not.toContain("LE FORMAT DE LA SOIRÉE");
+  });
+
   it("porte le lien de désinscription personnel et la phrase du pied, en HTML comme en texte", () => {
     expect(abonne.html).toContain(lien);
     expect(abonne.texte).toContain(lien);

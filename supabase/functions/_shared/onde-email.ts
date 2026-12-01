@@ -99,7 +99,7 @@ export type NumeroEmail = {
 };
 /** podcasts_invites : champ « Podcasts invités » de l'agenda, affiché sous « Ce qu'on écoutera ensemble ». */
 export type EvenementEmail = {
-  id: string; titre: string; date_debut: string; lieu?: string | null; adresse?: string | null; slug?: string | null; podcasts_invites?: unknown;
+  id: string; titre: string; sous_titre?: string | null; date_debut: string; lieu?: string | null; adresse?: string | null; slug?: string | null; podcasts_invites?: unknown;
   /** Qui organise (carte « Je m'inscris » pour les rendez-vous de l'association) et si l'inscription est ouverte. */
   origine?: string | null; propose_par_nom?: string | null; organisateur_exterieur?: boolean | null; inscription_activee?: boolean | null;
 };
@@ -380,6 +380,8 @@ const carteEvenement = (e: EvenementEmail, numero: number, ctx: ContexteEmail) =
   const ville = villeEvenement(e);
   const sous = [ville ? titre : "", (e.lieu || "").trim()].filter(Boolean).join(" · ");
   const invites = invitesHtml(invitesEvenement(e.podcasts_invites, ctx.fiches || []), numero, ctx);
+  const format = !invites ? (e.sous_titre || "").trim() : "";
+  const bande = invites || (format ? `<p style="margin:0 0 6px 0;font-family:${MONO};font-size:11px;line-height:14px;text-transform:uppercase;color:${C.gris};font-weight:600;">LE FORMAT DE LA SOIRÉE</p>${paragraphe(format)}` : "");
   const action = e.inscription_activee === false ? "Voir l'événement" : ville ? `Je m'inscris à ${ville}` : "Je m'inscris";
   return `${espace(14)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:2px solid ${C.encre};">
 <tr><td bgcolor="${C.encre}" style="background:${C.encre};padding:14px 16px;">
@@ -387,7 +389,7 @@ const carteEvenement = (e: EvenementEmail, numero: number, ctx: ContexteEmail) =
 <p style="margin:4px 0 0 0;${condense(70)}font-size:30px;line-height:31px;color:${C.fond};"><a href="${esc(href)}" style="color:${C.fond};text-decoration:none;">${esc(ville || titre)}</a></p>
 ${sous ? `<p style="margin:6px 0 0 0;font-family:${MONO};font-size:11px;line-height:16px;color:${C.grisClair};">${esc(sous)}</p>` : ""}
 </td></tr>
-${invites ? `<tr><td bgcolor="${C.blanc}" style="background:${C.blanc};padding:12px 16px;">${invites}</td></tr>` : ""}
+${bande ? `<tr><td bgcolor="${C.blanc}" style="background:${C.blanc};padding:12px 16px;">${bande}</td></tr>` : ""}
 <tr><td bgcolor="${C.bleu}" style="background:${C.bleu};"><a href="${esc(href)}" style="display:block;padding:12px 16px;font-family:${POLICE};font-size:15px;line-height:20px;font-weight:800;color:${C.blanc};text-decoration:none;">${esc(action)}&nbsp;&rarr;</a></td></tr>
 </table>`;
 };
@@ -443,7 +445,8 @@ const rendreBloc = (b: BlocEmail, i: number, n: NumeroEmail, ctx: ContexteEmail,
     if (autres.length) corps.push(listeEvenements(autres, n.numero, ctx));
     evs.forEach((e) => {
       const inv = invitesTexte(invitesEvenement(e.podcasts_invites, ctx.fiches || []), n.numero);
-      texte.push(`- ${dateCourte(e.date_debut)} : ${titreEvenement(e.titre)}${e.lieu ? ` — ${e.lieu}` : ""}\n  ${lienEvenement(e, n.numero)}${inv ? `\n${inv}` : ""}`);
+      const format = !inv && estRendezVousPds(e) ? (e.sous_titre || "").trim() : "";
+      texte.push(`- ${dateCourte(e.date_debut)} : ${titreEvenement(e.titre)}${e.lieu ? ` — ${e.lieu}` : ""}\n  ${lienEvenement(e, n.numero)}${inv ? `\n${inv}` : format ? `\n  LE FORMAT DE LA SOIRÉE : ${format}` : ""}`);
     });
   } else if (b.type === "nouveaux_membres") {
     const ms = ctx.membres[b.id] || [];

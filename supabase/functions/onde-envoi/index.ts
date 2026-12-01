@@ -46,7 +46,7 @@ async function contexte(n: NumeroEmail, equipe?: Client): Promise<ContexteEmail>
     : b.type === "podcasts_reseau" ? (b.podcasts || []).map((p) => p.podcast_id)
     : []))].filter((i) => RE_UUID.test(i));
   const [ev, pod] = await Promise.all([
-    idsEv.length ? pub.from("evenements").select("id, titre, date_debut, lieu, adresse, slug, podcasts_invites, origine, propose_par_nom, organisateur_exterieur, inscription_activee").in("id", idsEv).eq("statut", "publie") : { data: [] },
+    idsEv.length ? pub.from("evenements").select("id, titre, sous_titre, date_debut, lieu, adresse, slug, podcasts_invites, origine, propose_par_nom, organisateur_exterieur, inscription_activee").in("id", idsEv).eq("statut", "publie") : { data: [] },
     idsPod.length ? pub.from("podcasts").select("id, slug, nom_podcast, prenom, nom, type_profil, city_name, vignette_url").in("id", idsPod) : { data: [] },
   ]);
   // « Ce qu'on écoutera ensemble » : fiches visibles de l'annuaire, pour relier les podcasts invités (relus à chaque envoi)
