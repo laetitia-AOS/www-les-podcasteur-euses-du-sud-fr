@@ -24,6 +24,7 @@ export type Database = {
           message: string | null
           terminee_le: string | null
         }
+        ComputedFields: never
         Insert: {
           envoyes?: number
           erreurs?: number
@@ -52,6 +53,7 @@ export type Database = {
           usage: string
           utilise_le: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -76,6 +78,7 @@ export type Database = {
           email_membre: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           adhesion_id: string
           created_at?: string
@@ -118,6 +121,7 @@ export type Database = {
           telephone: string | null
           type_adhesion: string | null
         }
+        ComputedFields: never
         Insert: {
           annee?: number | null
           created_at?: string
@@ -168,6 +172,7 @@ export type Database = {
           signale: boolean
           statut: string
         }
+        ComputedFields: never
         Insert: {
           commentaire: string
           created_at?: string
@@ -224,6 +229,7 @@ export type Database = {
           status: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           devis_id?: string | null
@@ -285,6 +291,7 @@ export type Database = {
           statut: string
           structure: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -325,6 +332,7 @@ export type Database = {
           periode: string | null
           studio_vise: string | null
         }
+        ComputedFields: never
         Insert: {
           besoins?: string[]
           created_at?: string
@@ -382,6 +390,7 @@ export type Database = {
           resume: string | null
           titre: string
         }
+        ComputedFields: never
         Insert: {
           audio_url: string
           date_publication?: string | null
@@ -438,6 +447,7 @@ export type Database = {
           telephone: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -503,7 +513,39 @@ export type Database = {
           titre: string
           type: string
           updated_at: string
+          pds_evenement_champs: {
+            adresse: string | null
+            created_at: string
+            date_debut: string
+            date_fin: string | null
+            description: string | null
+            faq: Json | null
+            format: string
+            id: string
+            image_url: string | null
+            inscription_activee: boolean
+            lien_connexion: string | null
+            lien_externe: string | null
+            lieu: string | null
+            motif_refus: string | null
+            organisateur_exterieur: boolean
+            origine: string
+            places: number | null
+            podcasts_invites: Json | null
+            propose_par: string | null
+            propose_par_nom: string | null
+            publie: boolean
+            slug: string | null
+            sous_titre: string | null
+            statut: string
+            structure_id: string | null
+            tarif: string | null
+            titre: string
+            type: string
+            updated_at: string
+          } | null
         }
+        ComputedFields: "pds_evenement_champs"
         Insert: {
           adresse?: string | null
           created_at?: string
@@ -603,6 +645,7 @@ export type Database = {
           evenement_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           compte: string
           evenement_id: string
@@ -630,6 +673,7 @@ export type Database = {
           evenement_id: string
           podcast_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -673,36 +717,37 @@ export type Database = {
           accroche: string | null
           capacite_voix: number | null
           description_longue: string | null
-          equipement: Json
-          faq: Json
+          equipement: NonNullable<Json>
+          faq: NonNullable<Json>
           intitule_membres: string
-          liens: Json
+          liens: NonNullable<Json>
           photos: string[]
           podcast_id: string
-          podcasts_lies: Json
-          presse: Json
-          propositions: Json
+          podcasts_lies: NonNullable<Json>
+          presse: NonNullable<Json>
+          propositions: NonNullable<Json>
           services: string[]
           tarif_heure: number | null
           tarif_taxe: string | null
           tarif_unite: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acces_transports?: string | null
           accessibilite?: string | null
           accroche?: string | null
           capacite_voix?: number | null
           description_longue?: string | null
-          equipement?: Json
-          faq?: Json
+          equipement?: NonNullable<Json>
+          faq?: NonNullable<Json>
           intitule_membres?: string
-          liens?: Json
+          liens?: NonNullable<Json>
           photos?: string[]
           podcast_id: string
-          podcasts_lies?: Json
-          presse?: Json
-          propositions?: Json
+          podcasts_lies?: NonNullable<Json>
+          presse?: NonNullable<Json>
+          propositions?: NonNullable<Json>
           services?: string[]
           tarif_heure?: number | null
           tarif_taxe?: string | null
@@ -715,15 +760,15 @@ export type Database = {
           accroche?: string | null
           capacite_voix?: number | null
           description_longue?: string | null
-          equipement?: Json
-          faq?: Json
+          equipement?: NonNullable<Json>
+          faq?: NonNullable<Json>
           intitule_membres?: string
-          liens?: Json
+          liens?: NonNullable<Json>
           photos?: string[]
           podcast_id?: string
-          podcasts_lies?: Json
-          presse?: Json
-          propositions?: Json
+          podcasts_lies?: NonNullable<Json>
+          presse?: NonNullable<Json>
+          propositions?: NonNullable<Json>
           services?: string[]
           tarif_heure?: number | null
           tarif_taxe?: string | null
@@ -762,6 +807,7 @@ export type Database = {
           source: string | null
           statut: string
         }
+        ComputedFields: never
         Insert: {
           confirmation?: string
           confirme_le?: string | null
@@ -820,6 +866,7 @@ export type Database = {
           traite_at: string | null
           type_mime: string
         }
+        ComputedFields: never
         Insert: {
           bucket_cible: string
           chemin: string
@@ -859,6 +906,7 @@ export type Database = {
           updated_at: string
           whatsapp_rejoint_le: string | null
         }
+        ComputedFields: never
         Insert: {
           bienvenue_le?: string | null
           bienvenue_motif?: string | null
@@ -904,6 +952,7 @@ export type Database = {
           statut: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           confirmation_envoyee_le?: string | null
           confirme_le?: string | null
@@ -963,6 +1012,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accord_publication?: boolean
           audio_url?: string | null
@@ -1041,6 +1091,7 @@ export type Database = {
           statut: string
           tente_le: string | null
         }
+        ComputedFields: never
         Insert: {
           copie?: boolean
           email: string
@@ -1089,6 +1140,7 @@ export type Database = {
           statut: string
           termine_le: string | null
         }
+        ComputedFields: never
         Insert: {
           demarre_le?: string
           destinataires?: number
@@ -1127,7 +1179,7 @@ export type Database = {
           audio_url: string | null
           audio_voix: string | null
           auteur_id: string | null
-          blocs: Json
+          blocs: NonNullable<Json>
           chapeau: string
           couverture_alt: string | null
           couverture_url: string | null
@@ -1142,12 +1194,13 @@ export type Database = {
           titre: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audio_duree?: number | null
           audio_url?: string | null
           audio_voix?: string | null
           auteur_id?: string | null
-          blocs?: Json
+          blocs?: NonNullable<Json>
           chapeau?: string
           couverture_alt?: string | null
           couverture_url?: string | null
@@ -1167,7 +1220,7 @@ export type Database = {
           audio_url?: string | null
           audio_voix?: string | null
           auteur_id?: string | null
-          blocs?: Json
+          blocs?: NonNullable<Json>
           chapeau?: string
           couverture_alt?: string | null
           couverture_url?: string | null
@@ -1191,6 +1244,7 @@ export type Database = {
           modifie_par: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           lien_don?: string | null
@@ -1218,6 +1272,7 @@ export type Database = {
           site_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accroche?: string | null
           created_at?: string
@@ -1299,6 +1354,7 @@ export type Database = {
           ville: string | null
           visible_sans_adhesion: boolean
         }
+        ComputedFields: never
         Insert: {
           apporte_choix?: string[]
           apporte_precision?: string | null
@@ -1417,6 +1473,7 @@ export type Database = {
           id: string
           palier: number
         }
+        ComputedFields: never
         Insert: {
           adhesion_id: string
           envoye_le?: string
@@ -1449,6 +1506,7 @@ export type Database = {
           id: string
           manques: string[]
         }
+        ComputedFields: never
         Insert: {
           email: string
           envoye_le?: string
@@ -1472,6 +1530,7 @@ export type Database = {
           podcast_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           empreinte: string
           jour: string
@@ -1508,6 +1567,7 @@ export type Database = {
           podcast_id: string
           vues: number
         }
+        ComputedFields: never
         Insert: {
           ecoutes?: number
           jour: string
@@ -1543,6 +1603,7 @@ export type Database = {
           page: string
           vues: number
         }
+        ComputedFields: never
         Insert: {
           jour: string
           page: string
@@ -1561,6 +1622,7 @@ export type Database = {
           provenance: string
           visiteurs: number
         }
+        ComputedFields: never
         Insert: {
           jour: string
           provenance: string
@@ -1579,6 +1641,7 @@ export type Database = {
           empreinte: string
           jour: string
         }
+        ComputedFields: never
         Insert: {
           actions?: number
           empreinte: string
@@ -1597,6 +1660,7 @@ export type Database = {
           pages_vues: number
           visiteurs: number
         }
+        ComputedFields: never
         Insert: {
           jour: string
           pages_vues?: number
@@ -1617,6 +1681,7 @@ export type Database = {
           podcasts: number | null
           started_at: string
         }
+        ComputedFields: never
         Insert: {
           episodes?: number | null
           finished_at?: string | null
@@ -1639,6 +1704,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1657,6 +1723,7 @@ export type Database = {
           created_at: string
           id: number
         }
+        ComputedFields: never
         Insert: {
           appareil: string
           created_at?: string
@@ -1680,6 +1747,7 @@ export type Database = {
           par_defaut: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           departements?: string[]
@@ -1759,6 +1827,7 @@ export type Database = {
           ville: string | null
           visible_sans_adhesion: boolean | null
         }
+        ComputedFields: never
         Insert: {
           apporte_choix?: string[] | null
           apporte_precision?: string | null
@@ -1890,7 +1959,7 @@ export type Database = {
         }[]
       }
       accueil_invitation_cibles: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
         }[]
@@ -1906,13 +1975,13 @@ export type Database = {
       }
       accueil_personne_connue: { Args: { _email: string }; Returns: boolean }
       accueil_relances_dues: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
         }[]
       }
       admin_a_traiter: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avis: number
           contacts: number
@@ -1925,7 +1994,7 @@ export type Database = {
         }[]
       }
       admin_accueil: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           bienvenue_le: string
           departement: string
@@ -1940,9 +2009,12 @@ export type Database = {
           whatsapp_rejoint_le: string
         }[]
       }
-      admin_accueil_invitation_nombre: { Args: never; Returns: number }
+      admin_accueil_invitation_nombre: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       admin_flux: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           confirmation: string
           confirme_le: string
@@ -1961,7 +2033,7 @@ export type Database = {
         }[]
       }
       admin_membres: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           adhesion_id: string
           annee: number
@@ -1979,7 +2051,7 @@ export type Database = {
         }[]
       }
       admin_profils_a_completer: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           derniere_relance: string
           email: string
@@ -2016,7 +2088,10 @@ export type Database = {
         Args: { _departement: string }
         Returns: undefined
       }
-      demarrer_sync_episodes: { Args: never; Returns: number }
+      demarrer_sync_episodes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       effacer_donnees_membre: { Args: { _email: string }; Returns: string[] }
       episodes_visibles: { Args: { _podcast_id: string }; Returns: boolean }
       has_role: {
@@ -2026,7 +2101,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      j_ai_rejoint_whatsapp: { Args: never; Returns: string }
+      j_ai_rejoint_whatsapp: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       je_viens_deja: { Args: { _evenement_id: string }; Returns: boolean }
       lieu_visible: { Args: { _id: string }; Returns: boolean }
       marquer_demande_lue: { Args: { _id: string }; Returns: boolean }
@@ -2036,7 +2114,7 @@ export type Database = {
         Returns: boolean
       }
       mes_demandes: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           devis_besoins: string[]
@@ -2053,7 +2131,7 @@ export type Database = {
         }[]
       }
       mes_depots_onde: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           audio_url: string
           created_at: string
@@ -2070,7 +2148,7 @@ export type Database = {
         }[]
       }
       mes_evenements: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           date_debut: string
           id: string
@@ -2083,7 +2161,7 @@ export type Database = {
         }[]
       }
       mes_flux: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           confirmation: string
           derniere_lecture: string
@@ -2095,7 +2173,7 @@ export type Database = {
         }[]
       }
       mes_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           demandes: number
           ecoutes: number
@@ -2112,9 +2190,9 @@ export type Database = {
           prenom: string
         }[]
       }
-      mon_abonnement_onde: { Args: never; Returns: Json }
+      mon_abonnement_onde: { Args: Record<PropertyKey, never>; Returns: Json }
       mon_accueil: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           departement: string
           groupe_lien: string
@@ -2123,7 +2201,7 @@ export type Database = {
         }[]
       }
       mon_adhesion: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           annee: number
           annee_renouvellement: number
@@ -2139,9 +2217,9 @@ export type Database = {
       mon_evenement: { Args: { _id: string }; Returns: boolean }
       mon_lieu: { Args: { _id: string }; Returns: boolean }
       nb_venues: { Args: { _evenement_id: string }; Returns: number }
-      onde_abonnes_bilan: { Args: never; Returns: Json }
+      onde_abonnes_bilan: { Args: Record<PropertyKey, never>; Returns: Json }
       onde_abonnes_liste: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           adherent: boolean
           confirme_le: string
@@ -2161,7 +2239,7 @@ export type Database = {
         Args: { _ajouter: boolean; _evenement_id: string }
         Returns: Json
       }
-      onde_agenda_etat: { Args: never; Returns: Json }
+      onde_agenda_etat: { Args: Record<PropertyKey, never>; Returns: Json }
       onde_bloc_depot: {
         Args: { b: Json; n: number; publier: boolean }
         Returns: Json
@@ -2226,9 +2304,9 @@ export type Database = {
           type: string
         }[]
       }
-      onde_depots_ce_mois: { Args: never; Returns: number }
+      onde_depots_ce_mois: { Args: Record<PropertyKey, never>; Returns: number }
       onde_depots_equipe: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           audio_url: string
           created_at: string
@@ -2256,17 +2334,20 @@ export type Database = {
       }
       onde_desinscrire: { Args: { _jeton: string }; Returns: string }
       onde_destinataires: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           origine: string
           prenom: string
         }[]
       }
-      onde_destinataires_nombre: { Args: never; Returns: number }
+      onde_destinataires_nombre: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       onde_donner_editeur: { Args: { _email: string }; Returns: string }
       onde_editeurs: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           nom: string
@@ -2311,7 +2392,7 @@ export type Database = {
         }[]
       }
       onde_envois_resume: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           demarre_le: string
           numero_id: string
@@ -2338,12 +2419,12 @@ export type Database = {
         Args: { label: string; required?: boolean; v: string }
         Returns: string
       }
-      onde_lien_don: { Args: never; Returns: string }
+      onde_lien_don: { Args: Record<PropertyKey, never>; Returns: string }
       onde_lien_https: {
         Args: { label: string; required?: boolean; v: string }
         Returns: string
       }
-      onde_me_reabonner: { Args: never; Returns: string }
+      onde_me_reabonner: { Args: Record<PropertyKey, never>; Returns: string }
       onde_membres_calcul: {
         Args: { _mois: string; _numero_id: string }
         Returns: {
@@ -2396,11 +2477,16 @@ export type Database = {
         Args: { _depot_id: string; _numero_id: string }
         Returns: string
       }
-      pds_collab_codes: { Args: never; Returns: string[] }
+      pds_collab_codes: { Args: Record<PropertyKey, never>; Returns: string[] }
       pds_collab_depuis_texte: { Args: { t: string }; Returns: string[] }
       pds_email: { Args: { required?: boolean; v: string }; Returns: string }
       pds_evenement_champs: {
-        Args: { new: Database["public"]["Tables"]["evenements"]["Row"] }
+        Args: {
+          new: Omit<
+            Database["public"]["Tables"]["evenements"]["Row"],
+            Database["public"]["Tables"]["evenements"]["ComputedFields"]
+          >
+        }
         Returns: {
           adresse: string | null
           created_at: string
@@ -2443,9 +2529,15 @@ export type Database = {
         Args: { label: string; maxlen: number; v: Json }
         Returns: string
       }
-      pds_services_studio: { Args: never; Returns: string[] }
+      pds_services_studio: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       pds_tel: { Args: { v: string }; Returns: string }
-      pds_trop_d_envois: { Args: never; Returns: undefined }
+      pds_trop_d_envois: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       pds_txt: {
         Args: { label: string; maxlen: number; required?: boolean; v: string }
         Returns: string
@@ -2454,9 +2546,12 @@ export type Database = {
         Args: { label: string; maxlen?: number; v: string }
         Returns: string
       }
-      peut_deposer_onde: { Args: never; Returns: boolean }
-      peut_editer_onde: { Args: never; Returns: boolean }
-      peut_proposer_evenement: { Args: never; Returns: boolean }
+      peut_deposer_onde: { Args: Record<PropertyKey, never>; Returns: boolean }
+      peut_editer_onde: { Args: Record<PropertyKey, never>; Returns: boolean }
+      peut_proposer_evenement: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       podcast_visible: { Args: { _id: string }; Returns: boolean }
       rapport_semaine: { Args: { _debut: string }; Returns: Json }
       sursis_adhesion: {
