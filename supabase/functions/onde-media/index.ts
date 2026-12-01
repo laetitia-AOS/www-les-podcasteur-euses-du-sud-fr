@@ -4,7 +4,7 @@
 // La demande de portion (« Range ») est transmise, pour pouvoir avancer dans un MP3.
 // « ?l=1120 » : photo réduite pour l'e-mail (jamais l'originale dans un e-mail), fabriquée par le stockage.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { jpegEmail } from "../_shared/onde-image.ts";
+import { jpegEmail, type OutilImage } from "../_shared/onde-image.ts";
 import { COTE_VIGNETTE_EMAIL, LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL } from "../_shared/onde-gabarit.ts";
 
 const CHEMIN = /\/onde-media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([A-Za-z0-9_-]+)\.(jpg|png|webp|mp3)$/;
@@ -53,12 +53,22 @@ Deno.serve(async (req) => {
   // « c=1 » : vignette carrée d'une galerie, recadrée au centre
   const taille = reduite && params.get("c") === "1" ? `width=${COTE_VIGNETTE_EMAIL}&height=${COTE_VIGNETTE_EMAIL}&resize=cover` : `width=${LARGEUR_PHOTO_EMAIL}`;
   if (reduite) {
-    const mini = await fetch(`${url}/storage/v1/render/image/authenticated/onde/${objet}?${taille}&quality=${QUALITE_PHOTO_EMAIL}`, { headers: { Authorization: `Bearer ${cle}`, apikey: cle } });
-    if (!mini.ok) { await mini.body?.cancel(); return introuvable(); }
+    const cote = params.get("c") === "1" ? COTE_VIGNETTE_EMAIL : undefined;
+    const auth = { Authorization: `Bearer ${cle}`, apikey: cle };
     try {
-      const jpg = await jpegEmail(new Uint8Array(await mini.arrayBuffer()));
+      // La réduction du stockage d'abord ; si elle n'est pas disponible, la photo d'origine est réduite ici.
+      let source = await fetch(`${url}/storage/v1/render/image/authenticated/onde/${objet}?${taille}&quality=${QUALITE_PHOTO_EMAIL}`, { headers: auth });
+      if (!source.ok) {
+        await source.body?.cancel();
+        source = await fetch(`${url}/storage/v1/object/onde/${objet}`, { headers: auth });
+        if (!source.ok) { await source.body?.cancel(); return introuvable(); }
+      }
+      // Chargé ici seulement, et depuis deno.land (version WebAssembly) : la version « npm » fait planter toute la fonction au démarrage.
+      const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+      const jpg = await jpegEmail(Image as unknown as OutilImage, new Uint8Array(await source.arrayBuffer()), cote);
       return new Response(req.method === "HEAD" ? null : jpg, { headers: { ...CORS, "Content-Type": "image/jpeg", "Content-Length": String(jpg.length), "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" } });
-    } catch {
+    } catch (e) {
+      console.error("onde-media : image réduite indisponible", objet, e instanceof Error ? e.message : e);
       return new Response("Image réduite indisponible", { status: 503, headers: { ...CORS, "Cache-Control": "no-store" } });
     }
   }

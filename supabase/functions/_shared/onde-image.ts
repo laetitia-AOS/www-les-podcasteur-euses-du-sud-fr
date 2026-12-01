@@ -1,10 +1,25 @@
 // E-mails : une photo réduite et JPEG, toujours sous 150 Ko. Aucune image originale n'est servie en remplacement.
-import { Image } from 'npm:imagescript@1.3.0';
+// Ce fichier n'importe aucune bibliothèque : l'outil d'image est fourni par l'appelant, parce que la version « npm »
+// d'imagescript charge des modules natifs qui font planter la fonction serveur au démarrage.
 
 export const PHOTO_EMAIL_MAX = 150_000;
-export async function jpegEmail(bytes: Uint8Array): Promise<Uint8Array> {
-  const image = await Image.decode(bytes);
-  if (image.width > 1120) image.resize(1120, Image.RESIZE_AUTO);
+export const LARGEUR_MAX_EMAIL = 1120;
+
+type ImageLue = {
+  width: number;
+  height: number;
+  resize(largeur: number, hauteur: number): ImageLue;
+  cover(largeur: number, hauteur: number): ImageLue;
+  encodeJPEG(qualite?: number): Promise<Uint8Array>;
+};
+export type OutilImage = { decode(octets: Uint8Array): Promise<ImageLue>; RESIZE_AUTO: number };
+
+/** « cote » : vignette carrée de ce côté, recadrée au centre (galerie en rangée). Sans « cote » : largeur ramenée à 1120 au plus. */
+export async function jpegEmail(Image: OutilImage, bytes: Uint8Array, cote?: number): Promise<Uint8Array> {
+  let image = await Image.decode(bytes);
+  if (cote) {
+    if (image.width !== cote || image.height !== cote) image = image.cover(cote, cote);
+  } else if (image.width > LARGEUR_MAX_EMAIL) image = image.resize(LARGEUR_MAX_EMAIL, Image.RESIZE_AUTO);
   let jpg = await image.encodeJPEG(65);
   for (const qualite of [55, 45, 35]) {
     if (jpg.length < PHOTO_EMAIL_MAX) return jpg;
@@ -12,7 +27,7 @@ export async function jpegEmail(bytes: Uint8Array): Promise<Uint8Array> {
   }
   // Une photo très détaillée peut encore dépasser la limite : diminuer ses dimensions plutôt que renvoyer l'originale.
   while (jpg.length >= PHOTO_EMAIL_MAX && image.width > 280) {
-    image.resize(Math.round(image.width * 0.8), Image.RESIZE_AUTO);
+    image = image.resize(Math.round(image.width * 0.8), Image.RESIZE_AUTO);
     jpg = await image.encodeJPEG(55);
   }
   if (jpg.length >= PHOTO_EMAIL_MAX) throw new Error('La photo réduite reste trop lourde.');
