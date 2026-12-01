@@ -679,7 +679,7 @@ ${boutonsPied.map(([h, l, f, t]) => bouton(h, l, f, t)).join(espace(10))}
 <tr><td class="marge" bgcolor="${C.encre}" style="background:${C.encre};padding:28px 28px 32px 28px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
 <td valign="middle" style="font-family:${MONO};font-size:11px;line-height:17px;letter-spacing:0.5px;color:${C.fond};">LES PODCASTEUR·EUSES DU SUD<br><span style="color:${C.orange};">${esc(signature)}</span></td>
-<td valign="middle" align="right" width="68" style="width:68px;"><a href="${esc(lienSite("/", n.numero))}"><img src="${SITE}/icon-192.png" width="64" height="64" alt="Logo des Podcasteur·euses du Sud" style="display:block;width:64px;height:64px;border:2px solid ${C.fond};"></a></td>
+<td valign="middle" align="right" width="68" style="width:68px;"><a href="${esc(lienSite("/", n.numero))}"><img src="${SITE}/logo-pds-email.png" width="64" height="64" alt="Logo des Podcasteur·euses du Sud" style="display:block;width:64px;height:64px;border:2px solid ${C.fond};"></a></td>
 </tr></table>
 ${espace(24)}
 <h1 class="grand" style="margin:0;${condense(70)}font-size:52px;line-height:48px;color:${C.fond};">${esc(n.titre)}</h1>

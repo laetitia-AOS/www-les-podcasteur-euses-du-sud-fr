@@ -192,7 +192,7 @@ describe("gabarit « magazine » de l'e-mail", () => {
   const e = emailNumero(n, c, { type: "abonne", lienDesinscription: lien });
 
   it("en-tête : logo en adresse absolue du site, nom du réseau, numéro et mois, titre en capitales condensées, bouton vers le site", () => {
-    expect(e.html).toContain('src="https://www.les-podcasteur-euses-du-sud.fr/icon-192.png"');
+    expect(e.html).toContain('src="https://www.les-podcasteur-euses-du-sud.fr/logo-pds-email.png"');
     expect(e.html).toContain("LES PODCASTEUR·EUSES DU SUD");
     expect(e.html).toContain("L'ONDE DU SUD · N°1 · DÉCEMBRE 2026");
     expect(e.html).toMatch(/<h1[^>]*'Arial Black'[^>]*text-transform:uppercase[^>]*>Le Sud au micro<\/h1>/);
@@ -204,7 +204,7 @@ describe("gabarit « magazine » de l'e-mail", () => {
     const sources = [...e.html.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
     expect(sources.length).toBeGreaterThanOrEqual(4);
     for (const src of sources) {
-      expect(src).toMatch(/\/icon-192\.png$|\/storage\/v1\/render\/image\/public\/.+width=\d+|\/onde-media\/.+\?l=1120$/);
+      expect(src).toMatch(/\/logo-pds-email\.png$|\/storage\/v1\/render\/image\/public\/.+width=\d+|\/onde-media\/.+\?l=1120$/);
     }
     expect(e.html).toContain(`${MEDIA}/couverture.jpg?l=1120`);
     expect(e.html).toContain("/storage/v1/render/image/public/podcast-thumbnails/pochette.jpg?width=240&amp;height=240&amp;resize=cover&amp;quality=70");
