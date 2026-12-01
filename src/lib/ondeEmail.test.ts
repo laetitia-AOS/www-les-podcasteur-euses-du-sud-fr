@@ -151,6 +151,16 @@ describe("e-mail : nouveaux membres du mois", () => {
   it("sans photo, affiche les initiales", () => {
     expect(m.html).toMatch(/>EJ<\/td>/);
   });
+  it("sans photo mais avec pochette, affiche sa version allégée plutôt que les initiales", () => {
+    const e = emailNumero(numero, { ...ctx, membres: { b4: [{ id: "p3", prenom: "Alex", nom: "Exemple", photo_url: null, vignette_url: `${STOCKAGE}/pochette.jpg`, nom_podcast: "Voix fictives" }] } }, { type: "copie" });
+    expect(e.html).toContain('pochette.jpg?width=144&amp;height=144&amp;resize=cover&amp;quality=70" width="72" height="72" alt="Pochette de Voix fictives"');
+    expect(e.html).not.toMatch(/>AE<\/td>/);
+  });
+  it("la photo de profil reste prioritaire sur la pochette", () => {
+    const e = emailNumero(numero, { ...ctx, membres: { b4: [{ id: "p3", prenom: "Alex", nom: "Exemple", photo_url: `${STOCKAGE}/profil.jpg`, vignette_url: `${STOCKAGE}/pochette.jpg`, nom_podcast: "Voix fictives" }] } }, { type: "copie" });
+    expect(e.html).toContain('profil.jpg?width=144&amp;height=144&amp;resize=cover&amp;quality=70" width="72" height="72" alt="Alex Exemple"');
+    expect(e.html).not.toContain("pochette.jpg");
+  });
   it("le nom ouvre la fiche, en HTML comme en texte", () => {
     expect(m.html).toMatch(/<a href="https:\/\/www\.les-podcasteur-euses-du-sud\.fr\/annuaire\/eddy-jatteau[^"]*"[^>]*>Eddy Jatteau<\/a>/);
     expect(m.texte).toMatch(/Eddy Jatteau — https:\/\/www\.les-podcasteur-euses-du-sud\.fr\/annuaire\/eddy-jatteau/);

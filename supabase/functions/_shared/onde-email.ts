@@ -311,9 +311,11 @@ const vignettesHtml = (ms: MembreEmail[], numero: number, ctx: ContexteEmail) =>
       .map((m) => {
         const nom = nomComplet(m) || titreFiche(m);
         const href = lienSite(ficheHref(m), numero);
-        const photo = img(ctx, m.photo_url, 72, 72);
+        const profil = (m.photo_url || "").trim();
+        const photo = img(ctx, profil || m.vignette_url, 72, 72);
+        const alt = profil ? nom : `Pochette de ${titreFiche(m)}`;
         const visuel = photo
-          ? `<img src="${esc(photo)}" width="72" height="72" alt="${esc(nom)}" style="display:block;width:72px;height:72px;border:2px solid ${C.encre};">`
+          ? `<img src="${esc(photo)}" width="72" height="72" alt="${esc(alt)}" style="display:block;width:72px;height:72px;border:2px solid ${C.encre};">`
           : pastille(72, esc(initiales(m)));
         const podcast = (m.nom_podcast || "").trim() && !/^[—–\-.\s]+$/.test(m.nom_podcast || "") ? `<br><span style="font-weight:400;color:${C.gris};">${esc(m.nom_podcast!.trim())}</span>` : "";
         return `<td width="33%" valign="top" style="padding:8px 8px 8px 0;"><a href="${esc(href)}" style="text-decoration:none;color:${C.encre};">${visuel}</a>

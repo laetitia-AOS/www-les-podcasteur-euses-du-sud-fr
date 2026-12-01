@@ -4,7 +4,10 @@ import { MemoryRouter } from "react-router-dom";
 import NumeroVue from "./NumeroVue";
 import type { NumeroOnde } from "@/lib/onde";
 
-const { evenement } = vi.hoisted(() => ({ evenement: {
+const { membre, evenement } = vi.hoisted(() => ({ membre: {
+  id: "33333333-3333-3333-3333-333333333333", prenom: "Alex", nom: "Exemple", photo_url: null as string | null,
+  vignette_url: null as string | null, nom_podcast: "Voix fictives", ville: "Marseille", slug: "voix-fictives", type_profil: "podcasteur",
+}, evenement: {
   id: "11111111-1111-1111-1111-111111111111", titre: "Atelier-écoute à Marseille",
   date_debut: "2026-12-09T17:30:00Z", date_fin: null, lieu: "Salle fictive", adresse: "Marseille",
   origine: "pds", inscription_activee: true, sous_titre: "Binômes puis écoute <ensemble>.",
@@ -14,6 +17,7 @@ const { evenement } = vi.hoisted(() => ({ evenement: {
 vi.mock("@/lib/ondeBlocs", async (original) => ({
   ...await original<object>(),
   useEvenementsChoisis: () => ({ data: [evenement], isLoading: false }),
+  useNouveauxMembres: () => ({ data: [membre], isLoading: false }),
 }));
 vi.mock("@/components/home/useHomeData", async (original) => ({
   ...await original<object>(), useHomeProfiles: () => ({ data: [] }),
@@ -32,7 +36,30 @@ const render = (vue: React.ReactElement) => {
   container.innerHTML = renderToStaticMarkup(vue);
   return { container };
 };
-afterEach(() => { evenement.podcasts_invites = []; evenement.sous_titre = "Binômes puis écoute <ensemble>."; });
+afterEach(() => { evenement.podcasts_invites = []; evenement.sous_titre = "Binômes puis écoute <ensemble>."; membre.photo_url = null; membre.vignette_url = null; });
+
+describe("NumeroVue — image des nouveaux membres", () => {
+  const nouveaux: NumeroOnde = { ...numero, blocs: [{ id: "nouveaux", type: "nouveaux_membres", rubrique: "Nouveaux membres", mois: "2026-11-01" }] };
+  it("sans photo mais avec pochette, affiche la pochette allégée et pas les initiales", () => {
+    membre.vignette_url = "https://abcd.supabase.co/storage/v1/object/public/podcast-thumbnails/pochette.jpg";
+    const { container } = render(<MemoryRouter><NumeroVue n={nouveaux} /></MemoryRouter>);
+    const image = container.querySelector('img[alt="Pochette de Voix fictives"]');
+    expect(image?.getAttribute("src")).toContain("/render/image/public/podcast-thumbnails/pochette.jpg?width=600");
+    expect(container.querySelector("li")?.textContent).not.toContain("AE");
+  });
+  it("sans photo ni pochette, conserve les initiales", () => {
+    const { container } = render(<MemoryRouter><NumeroVue n={nouveaux} /></MemoryRouter>);
+    expect(container.querySelector("li img")).toBeNull();
+    expect(container.querySelector("li")?.textContent).toContain("AE");
+  });
+  it("garde la photo de profil prioritaire", () => {
+    membre.photo_url = "https://abcd.supabase.co/storage/v1/object/public/podcast-thumbnails/profil.jpg";
+    membre.vignette_url = "https://abcd.supabase.co/storage/v1/object/public/podcast-thumbnails/pochette.jpg";
+    const { container } = render(<MemoryRouter><NumeroVue n={nouveaux} /></MemoryRouter>);
+    expect(container.querySelector('li img[alt="Alex Exemple"]')?.getAttribute("src")).toContain("profil.jpg");
+    expect(container.querySelector('img[alt="Pochette de Voix fictives"]')).toBeNull();
+  });
+});
 
 describe("NumeroVue — format d'un atelier", () => {
   it("reprend le sous-titre sans invités, comme texte et non comme HTML", () => {

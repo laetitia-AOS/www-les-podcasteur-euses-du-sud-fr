@@ -136,6 +136,7 @@ export type CarteMembre = {
   prenom: string | null;
   nom: string | null;
   photo_url: string | null;
+  vignette_url: string | null;
   nom_podcast: string | null;
   ville: string | null;
   slug: string | null;
@@ -150,7 +151,12 @@ export const useNouveauxMembres = (numeroId: string, blocId: string) =>
     queryFn: async (): Promise<CarteMembre[]> => {
       const { data, error } = await supabase.rpc("onde_nouveaux_membres", { _numero_id: numeroId, _bloc_id: blocId });
       if (error) throw error;
-      return (data || []) as CarteMembre[];
+      const membres = (data || []) as Omit<CarteMembre, "vignette_url">[];
+      if (!membres.length) return [];
+      const { data: fiches, error: erreurFiches } = await supabase.from("podcasts_publics")
+        .select("id, vignette_url").in("id", membres.map((m) => m.id));
+      if (erreurFiches) throw erreurFiches;
+      return membres.map((m) => ({ ...m, vignette_url: fiches?.find((p) => p.id === m.id)?.vignette_url || null }));
     },
   });
 

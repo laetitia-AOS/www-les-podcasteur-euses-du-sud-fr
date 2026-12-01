@@ -277,10 +277,12 @@ export const VueNouveauxMembres = ({ b, n }: { b: BlocNouveauxMembres; n: Numero
         const ville = cleanCity(c.ville);
         const href = ficheHref(c);
         const initiales = `${formatName(c.prenom).charAt(0)}${formatName(c.nom).charAt(0)}`.toUpperCase() || "·";
+        const profil = (c.photo_url || "").trim();
+        const image = profil || c.vignette_url;
         return (
           <li key={c.id} className="border-2 border-encre bg-surface flex flex-col break-inside-avoid">
-            {c.photo_url
-              ? <ImageLegere src={c.photo_url} largeur={300} hauteur={300} alt={`Photo de ${nom}`} loading="lazy" className="block w-full aspect-square object-cover border-b-2 border-encre" />
+            {image
+              ? <ImageLegere src={image} largeur={300} hauteur={300} alt={profil ? nom : `Pochette de ${titreFiche(c)}`} loading="lazy" className="block w-full aspect-square object-cover border-b-2 border-encre" />
               : <span aria-hidden className="flex w-full aspect-square items-center justify-center bg-primary text-primary-foreground border-b-2 border-encre title-section text-[56px] select-none">{initiales}</span>}
             <div className="p-3 sm:p-4 flex flex-col gap-1.5 grow min-w-0">
               <h3 className="font-bold text-[17px] sm:text-[18px] leading-tight [font-stretch:100%] tracking-normal break-words">

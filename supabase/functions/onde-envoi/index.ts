@@ -59,6 +59,15 @@ async function contexte(n: NumeroEmail, equipe?: Client): Promise<ContexteEmail>
     const { data } = await lecteur.rpc("onde_nouveaux_membres", { _numero_id: n.id, _bloc_id: b.id });
     membres[b.id] = (data || []) as MembreEmail[];
   }
+  const idsMembres = [...new Set(Object.values(membres).flatMap((ms) => ms.map((m) => m.id)))];
+  if (idsMembres.length) {
+    const { data: fichesMembres, error } = await pub.from("podcasts_publics")
+      .select("id, vignette_url").in("id", idsMembres);
+    if (error) throw error;
+    for (const ms of Object.values(membres)) {
+      for (const m of ms) m.vignette_url = fichesMembres?.find((p: { id: string }) => p.id === m.id)?.vignette_url || null;
+    }
+  }
   // Lot 5 : « Déposé par » (nom et fiche visible, relus comme sur le site) et nombre de dépôts du mois pour l'encart
   const deposants: NonNullable<ContexteEmail["deposants"]> = {};
   if (n.blocs.some((b) => b.type === "depot")) {
