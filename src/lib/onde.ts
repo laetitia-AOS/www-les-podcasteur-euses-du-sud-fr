@@ -687,7 +687,7 @@ export class ErreurEnvoi extends Error {
 
 export const MESSAGE_NON_CONFIGURE = "Envoi pas encore configuré";
 
-export const appelEnvoiOnde = async <T,>(action: "etat" | "apercu" | "test" | "envoyer" | "reprendre", numeroId: string, extra: Record<string, unknown> = {}): Promise<T> => {
+export const appelEnvoiOnde = async <T,>(action: "etat" | "apercu" | "preparer" | "test" | "envoyer" | "reprendre", numeroId: string, extra: Record<string, unknown> = {}): Promise<T> => {
   const { data, error } = await supabase.functions.invoke("onde-envoi", { body: { action, numero_id: numeroId, ...extra } });
   if (error) {
     const corps = error instanceof FunctionsHttpError ? await error.context.json().catch(() => ({})) : {};

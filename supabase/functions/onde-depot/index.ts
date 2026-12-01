@@ -10,6 +10,7 @@
 // Les fichiers vont dans l'espace privé « onde », dossier depots/<dépôt> : ils ne sont lisibles publiquement
 // (fonction « onde-media ») qu'une fois le dépôt publié dans un numéro.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { cheminsEmail } from "../_shared/onde-photo-email.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { detecterFichier } from "../_shared/onde-fichiers.ts";
 
@@ -67,8 +68,10 @@ Deno.serve(async (req) => {
     // ——— Retirer un dépôt (toujours possible tant qu'il n'est pas publié) ———
     if (!form) {
       if (corps?.action !== "retirer" || !ancien) return json({ error: "Action inconnue." }, 400);
-      const { data: fichiers } = await admin.storage.from("onde").list(`depots/${ancien.id}`, { limit: 100 });
-      if (fichiers?.length) await admin.storage.from("onde").remove(fichiers.map((f) => `depots/${ancien!.id}/${f.name}`));
+      for (const dossier of [`depots/${ancien.id}`, `_email/depots/${ancien.id}`]) {
+        const { data: fichiers } = await admin.storage.from("onde").list(dossier, { limit: 100 });
+        if (fichiers?.length) await admin.storage.from("onde").remove(fichiers.map((f) => `${dossier}/${f.name}`));
+      }
       const { error } = await admin.from("onde_depots").delete().eq("id", ancien.id);
       if (error) return json({ error: "Le dépôt n'a pas pu être retiré. Réessayez." }, 500);
       return json({ ok: true });
@@ -142,7 +145,8 @@ Deno.serve(async (req) => {
     if (ancien) {
       const aRetirer = [ancien.audio_url !== audio_url ? cheminDepot(ancien.audio_url, id) : null, ancien.photo_url !== photo_url ? cheminDepot(ancien.photo_url, id) : null]
         .filter((c): c is string => !!c);
-      if (aRetirer.length) await admin.storage.from("onde").remove(aRetirer);
+      // Avec chaque photo remplacée, ses versions e-mail (« _email/ »)
+      if (aRetirer.length) await admin.storage.from("onde").remove([...aRetirer, ...aRetirer.flatMap(cheminsEmail)]);
     }
     return json({ ok: true, id });
   } catch (_e) {

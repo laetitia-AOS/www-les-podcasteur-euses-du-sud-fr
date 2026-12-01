@@ -75,10 +75,13 @@ Deno.serve(async (req) => {
   }
 
   for (const d of (depots || []) as { id: string }[]) {
-    const { data: fichiers } = await admin.storage.from("onde").list(`depots/${d.id}`, { limit: 100 });
-    if (fichiers?.length) {
-      const { error: e } = await admin.storage.from("onde").remove(fichiers.map((f) => `depots/${d.id}/${f.name}`));
-      if (e) console.warn("Stockage onde:", e.message);
+    // Fichiers du dépôt et leurs versions e-mail (« _email/depots/… »)
+    for (const dossier of [`depots/${d.id}`, `_email/depots/${d.id}`]) {
+      const { data: fichiers } = await admin.storage.from("onde").list(dossier, { limit: 100 });
+      if (fichiers?.length) {
+        const { error: e } = await admin.storage.from("onde").remove(fichiers.map((f) => `${dossier}/${f.name}`));
+        if (e) console.warn("Stockage onde:", e.message);
+      }
     }
   }
 

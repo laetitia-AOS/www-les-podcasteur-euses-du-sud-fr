@@ -5,6 +5,7 @@ import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import * as emails from "../../supabase/functions/_shared/onde-email";
 import * as gabarit from "../../supabase/functions/_shared/onde-gabarit";
+import * as photoEmail from "../../supabase/functions/_shared/onde-photo-email";
 
 type Handler = (req: Request) => Promise<Response>;
 const charger = (fichier: string, modules: Record<string, unknown>, variables: Record<string, string> = {}) => {
@@ -82,6 +83,7 @@ describe("aperçu privé de L'Onde", () => {
       "npm:@supabase/supabase-js@2.45.0": { createClient: () => client },
       "../_shared/onde-email.ts": emails,
       "../_shared/onde-gabarit.ts": gabarit,
+      "../_shared/onde-photo-email.ts": photoEmail,
       "../_shared/resend.ts": { resendConfigure: () => false },
     }, { SUPABASE_URL: "https://abcd.supabase.co", SUPABASE_ANON_KEY: "cle-publique-fictive", SUPABASE_SERVICE_ROLE_KEY: "cle-serveur-fictive" });
     const transport = vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { headers: { "Content-Type": "image/jpeg" } }));
@@ -99,5 +101,57 @@ describe("aperçu privé de L'Onde", () => {
       expect((await h(requete())).status).toBe(403);
       expect(transport).toHaveBeenCalledTimes(1);
     } finally { vi.unstubAllGlobals(); }
+  });
+});
+describe("photos préparées avant l'e-mail de test de L'Onde", () => {
+  const photo = "https://abcd.supabase.co/functions/v1/onde-media/11111111-1111-1111-1111-111111111111/couverture.jpg";
+  const numero = { id: "11111111-1111-1111-1111-111111111111", numero: 99, mois: "2026-12-01", titre: "Essai fictif", chapeau: "", slug: "essai-fictif", couverture_url: photo, couverture_alt: "Image fictive", audio_url: null, blocs: [], statut: "publie", updated_at: "2026-12-01T10:00:00Z" };
+  const executer = async (etatPhoto: string) => {
+    const ordre: string[] = [];
+    const client = {
+      auth: { getUser: async () => ({ data: { user: { id: "22222222-2222-2222-2222-222222222222", email: "essai@exemple.invalid" } } }) },
+      from: (table: string) => ({ select: () => ({ eq: () => table === "user_roles"
+        ? Promise.resolve({ data: [{ role: "admin" }] })
+        : { maybeSingle: async () => ({ data: numero }) } }) }),
+      rpc: async () => ({ data: null }),
+    };
+    const resendEnvoyer = vi.fn(async () => { ordre.push("e-mail"); return { ok: true, id: "fictif" }; });
+    const h = charger("supabase/functions/onde-envoi/index.ts", {
+      "npm:@supabase/supabase-js@2.45.0": { createClient: () => client },
+      "../_shared/onde-email.ts": emails,
+      "../_shared/onde-gabarit.ts": gabarit,
+      "../_shared/onde-photo-email.ts": photoEmail,
+      "../_shared/resend.ts": { resendConfigure: () => true, resendEnvoyer },
+    }, { SUPABASE_URL: "https://abcd.supabase.co", SUPABASE_ANON_KEY: "cle-publique-fictive", SUPABASE_SERVICE_ROLE_KEY: "cle-serveur-fictive" });
+    let actives = 0, max = 0;
+    const transport = vi.fn(async (u: string) => {
+      ordre.push(String(u));
+      actives++; max = Math.max(max, actives);
+      await new Promise((r) => setTimeout(r, 2));
+      actives--;
+      return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { "Content-Type": "image/jpeg", "X-Onde-Photo": etatPhoto } });
+    });
+    vi.stubGlobal("fetch", transport);
+    vi.stubGlobal("setTimeout", ((f: () => void) => { queueMicrotask(f); return 0; }) as never);
+    try {
+      const r = await h(new Request("https://exemple.invalid", { method: "POST", headers: { Authorization: "Bearer session-fictive" }, body: JSON.stringify({ action: "test", numero_id: numero.id }) }));
+      return { r, ordre, resendEnvoyer, max };
+    } finally { vi.unstubAllGlobals(); }
+  };
+
+  it("prépare chaque photo une par une avant l'e-mail de test", async () => {
+    const { r, ordre, resendEnvoyer, max } = await executer("produite");
+    expect(r.status).toBe(200);
+    expect(resendEnvoyer).toHaveBeenCalledTimes(1);
+    expect(ordre[0]).toMatch(new RegExp(`^${photo.replace(/[.?]/g, "\\$&")}\\?l=1120&v=p[a-z0-9]+$`));
+    expect(ordre[ordre.length - 1]).toBe("e-mail");
+    expect(max).toBe(1);
+  });
+
+  it("n'envoie rien si une photo n'a pas pu être stockée", async () => {
+    const { r, resendEnvoyer } = await executer("originale");
+    expect(r.status).toBe(503);
+    expect((await r.json()).error).toBe("Photos pas prêtes, réessaie dans une minute.");
+    expect(resendEnvoyer).not.toHaveBeenCalled();
   });
 });

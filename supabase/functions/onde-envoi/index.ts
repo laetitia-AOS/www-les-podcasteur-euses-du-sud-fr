@@ -7,6 +7,7 @@ import {
   type ContexteEmail, type MembreEmail, type ModeEmail, type NumeroEmail,
 } from "../_shared/onde-email.ts";
 import { COTE_VIGNETTE_EMAIL, LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL, estPhotoOnde } from "../_shared/onde-gabarit.ts";
+import { PHOTOS_PAS_PRETES, photosDeLEmail, preparerPhotos, type BilanPreparation, type EtatPhoto } from "../_shared/onde-photo-email.ts";
 import { resendConfigure, resendEnvoyer, resendLot, type MessageResend } from "../_shared/resend.ts";
 
 const corsHeaders = {
@@ -119,6 +120,27 @@ async function imagesBrouillon(admin: Client, n: NumeroEmail): Promise<Record<st
   }));
   return table;
 }
+
+/**
+ * Avant un test, un envoi ou une reprise : chaque photo de l'e-mail est demandée à « onde-media » UNE PAR UNE,
+ * pour que sa version e-mail soit produite et stockée. Ainsi, à l'ouverture, la messagerie qui charge toutes les photos
+ * en même temps ne reçoit que des versions stockées, servies sans réduction.
+ */
+async function preparer(n: NumeroEmail, ctx: ContexteEmail): Promise<BilanPreparation> {
+  const e = emailNumero(n, ctx, { type: "abonne", lienDesinscription: lienDesinscription(JETON_TEST) });
+  // « v » neuf à chaque demande (ignoré par onde-media) : sinon le relais du réseau peut répondre à sa place sans rien stocker
+  const jeton = `p${Date.now().toString(36)}`;
+  return preparerPhotos(photosDeLEmail(e.html), async (u) => {
+    const r = await fetch(`${u}&v=${jeton}`);
+    await r.arrayBuffer().catch(() => null);
+    const type = r.headers.get("content-type") || "";
+    return r.ok && type.startsWith("image/") ? (r.headers.get("x-onde-photo") as EtatPhoto | null) : null;
+  }, { dureeMax: 90_000 });
+}
+const pasPretes = (b: BilanPreparation) => {
+  console.error("photos pas prêtes", b.manquantes);
+  return json({ error: PHOTOS_PAS_PRETES, code: "photos_pas_pretes", photos: { total: b.total, prets: b.prets } }, 503);
+};
 
 /** Même règle que ficheHref du site (src/lib/seo.ts). */
 function ficheHref(p: { id: string; slug: string | null; type_profil: string | null; nom_podcast: string | null }) {
@@ -242,7 +264,7 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const action = String(body?.action || "");
   const numeroId = String(body?.numero_id || "");
-  if (!["etat", "apercu", "test", "envoyer", "reprendre"].includes(action)) return json({ error: "Action inconnue." }, 400);
+  if (!["etat", "apercu", "preparer", "test", "envoyer", "reprendre"].includes(action)) return json({ error: "Action inconnue." }, 400);
   if (!RE_UUID.test(numeroId)) return json({ error: "Numéro introuvable." }, 400);
 
   const { data: n } = await admin.from("onde_numeros")
@@ -270,9 +292,17 @@ Deno.serve(async (req) => {
     return json({ ...e, expediteur: ONDE_EXPEDITEUR, reponse: ONDE_REPONSE, brouillon });
   }
 
+  // Préparation seule des photos (aucun e-mail) : numéro publié seulement
+  if (action === "preparer") {
+    const b = await preparer(numero, ctx);
+    return json({ ok: b.prets === b.total, photos: { total: b.total, prets: b.prets } }, b.prets === b.total ? 200 : 503);
+  }
+
   if (!resendConfigure()) return json(NON_CONFIGURE, 409);
 
   if (action === "test") {
+    const photos = await preparer(numero, ctx);
+    if (photos.prets < photos.total) return pasPretes(photos);
     const moi = (u.user.email || "").trim().toLowerCase();
     if (!moi) return json({ error: "Votre compte n'a pas d'adresse e-mail." }, 400);
     const m = message(numero, ctx, moi, { type: "test", lienDesinscription: lienDesinscription(JETON_TEST) }, JETON_TEST);
@@ -288,6 +318,8 @@ Deno.serve(async (req) => {
   if (action === "envoyer") {
     const attendu = Number(body?.attendu);
     if (!Number.isInteger(attendu) || attendu < 1) return json({ error: "Nombre de destinataires manquant." }, 400);
+    const photos = await preparer(numero, ctx);
+    if (photos.prets < photos.total) return pasPretes(photos);
     const { data: envoiId, error } = await admin.rpc("onde_envoi_demarrer", {
       _numero_id: numeroId, _lance_par: u.user.id, _objet: objetNumero(numero), _attendu: attendu, _copie: ONDE_COPIE,
     });
@@ -306,6 +338,8 @@ Deno.serve(async (req) => {
   const b = await bilan();
   if (!b) return json({ error: "Ce numéro n'a pas encore été envoyé." }, 409);
   if (b.statut === "termine") return json({ error: "Cet envoi est déjà terminé." }, 409);
+  const photos = await preparer(numero, ctx);
+  if (photos.prets < photos.total) return pasPretes(photos);
   await traiter(admin, b.id, numero, ctx);
   await notifierDeposants(admin, numero);
   return json({ ok: true, envoi: await bilan() });

@@ -76,12 +76,15 @@ const AdminOnde = () => {
 
   const supprimer = useMutation({
     mutationFn: async (id: string) => {
-      // Les fichiers du numéro (photos, MP3) sont effacés d'abord : en cas d'échec, le numéro reste intact
-      const { data: fichiers, error: errListe } = await supabase.storage.from("onde").list(id, { limit: 1000 });
-      if (errListe) throw errListe;
-      if (fichiers?.length) {
-        const { error: errFichiers } = await supabase.storage.from("onde").remove(fichiers.map((f) => `${id}/${f.name}`));
-        if (errFichiers) throw errFichiers;
+      // Les fichiers du numéro (photos, MP3, et leurs versions e-mail rangées dans « _email/ ») sont effacés d'abord :
+      // en cas d'échec, le numéro reste intact
+      for (const dossier of [id, `_email/${id}`]) {
+        const { data: fichiers, error: errListe } = await supabase.storage.from("onde").list(dossier, { limit: 1000 });
+        if (errListe) throw errListe;
+        if (fichiers?.length) {
+          const { error: errFichiers } = await supabase.storage.from("onde").remove(fichiers.map((f) => `${dossier}/${f.name}`));
+          if (errFichiers) throw errFichiers;
+        }
       }
       const { error, count } = await supabase.from("onde_numeros").delete({ count: "exact" }).eq("id", id);
       if (error) throw error;
