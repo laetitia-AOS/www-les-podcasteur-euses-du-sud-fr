@@ -246,7 +246,7 @@ Deno.serve(async (req) => {
   if (!RE_UUID.test(numeroId)) return json({ error: "Numéro introuvable." }, 400);
 
   const { data: n } = await admin.from("onde_numeros")
-    .select("id, numero, mois, titre, chapeau, slug, couverture_url, couverture_alt, audio_url, audio_duree, blocs, statut")
+    .select("id, numero, mois, titre, chapeau, slug, couverture_url, couverture_alt, audio_url, audio_duree, blocs, statut, updated_at")
     .eq("id", numeroId).maybeSingle();
   if (!n) return json({ error: "Numéro introuvable." }, 404);
   // Un brouillon ne peut qu'être prévisualisé (admins et éditeur·ices) : rien ne part tant qu'il n'est pas publié.

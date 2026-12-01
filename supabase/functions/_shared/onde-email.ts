@@ -3,7 +3,7 @@
 // Mise en page pour les messageries : tableaux, 600 px, styles en ligne, texte lisible sans images, version texte brut.
 import { invitesEvenement, type FicheInvite, type InviteAffiche } from "./invites.ts";
 import { lienHttps, numerosAffiches } from "./onde-numerotation.ts";
-import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement, plageDatesOnde, minuitParis, positionImage, GALERIE_PAR_LIGNE, AVIS_CHOIX, AVIS_QUESTION, ENCART_DEPOT_ACCROCHE, ENCART_DEPOT_TEXTE, lienAvis } from "./onde-gabarit.ts";
+import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, estPhotoOnde, villeEvenement, plageDatesOnde, minuitParis, positionImage, GALERIE_PAR_LIGNE, AVIS_CHOIX, AVIS_QUESTION, ENCART_DEPOT_ACCROCHE, ENCART_DEPOT_TEXTE, lienAvis } from "./onde-gabarit.ts";
 
 export const SITE = "https://www.les-podcasteur-euses-du-sud.fr";
 export const ONDE_EXPEDITEUR = "L'Onde du Sud <onde@les-podcasteur-euses-du-sud.fr>";
@@ -97,6 +97,8 @@ export type NumeroEmail = {
   audio_url: string | null;
   audio_duree?: number | null;
   blocs: BlocEmail[];
+  /** Dernière modification : sert à dater les adresses des photos (voir versionImages). */
+  updated_at?: string | null;
 };
 /** podcasts_invites : champ « Podcasts invités » de l'agenda, affiché sous « Ce qu'on écoutera ensemble ». */
 export type EvenementEmail = {
@@ -121,6 +123,8 @@ export type ContexteEmail = {
   fiches?: FicheInvite[];
   /** Aperçu d'un brouillon : adresses temporaires (déjà réduites) des photos du numéro, par adresse d'origine. */
   images?: Record<string, string>;
+  /** Rempli par emailNumero : version ajoutée aux adresses des photos du numéro. */
+  versionImages?: string;
 };
 /** abonne / test : lien de désinscription personnel ; copie : lien d'inscription et « Réponds STOP ». */
 export type ModeEmail = { type: "abonne" | "test"; lienDesinscription: string } | { type: "copie" };
@@ -284,8 +288,20 @@ const legendeHtml = (t: string) =>
   t ? `<p style="margin:6px 0 0 0;font-family:${MONO};font-size:10px;line-height:15px;color:${C.gris};">${esc(t)}</p>` : "";
 
 /** Version réduite d'une image (jamais l'originale) : adresse préparée par le serveur pour un brouillon, sinon le stockage. */
-const img = (ctx: ContexteEmail, url: string | null | undefined, largeur: number, hauteur?: number): string | null =>
-  (url && ctx.images?.[url]) || imageLegere(url, largeur, hauteur);
+const img = (ctx: ContexteEmail, url: string | null | undefined, largeur: number, hauteur?: number): string | null => {
+  if (url && ctx.images?.[url]) return ctx.images[url];
+  const legere = imageLegere(url, largeur, hauteur);
+  return legere && ctx.versionImages && estPhotoOnde(url) ? `${legere}${legere.includes("?") ? "&" : "?"}v=${ctx.versionImages}` : legere;
+};
+
+/**
+ * Version des photos d'un numéro, tirée de sa dernière modification : chaque version du numéro produit des adresses neuves,
+ * pour qu'une messagerie (Gmail garde les images, erreurs comprises) ne ressorte pas une ancienne réponse. « onde-media » l'ignore.
+ */
+export const versionImages = (n: Pick<NumeroEmail, "updated_at">): string => {
+  const t = n.updated_at ? Date.parse(n.updated_at) : NaN;
+  return Number.isFinite(t) ? Math.floor(t / 1000).toString(36) : "";
+};
 
 /**
  * Image à côté du texte : deux colonnes (image de 220 px, texte dans l'autre). L'image est toujours la première cellule,
@@ -650,7 +666,8 @@ const cadreBloc = (r: NonNullable<Rendu>) =>
     ? `<tr><td class="marge" style="padding:24px 28px 0 28px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.orange}" style="border-collapse:collapse;background:${C.orange};"><tr><td style="padding:22px;">${r.html}</td></tr></table></td></tr>`
     : `<tr><td class="marge" style="padding:0 28px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr><td style="padding:24px 0;border-bottom:1px solid ${C.filet};">${r.html}</td></tr></table></td></tr>`;
 
-export const emailNumero = (n: NumeroEmail, ctx: ContexteEmail, mode: ModeEmail): EmailConstruit => {
+export const emailNumero = (n: NumeroEmail, contexte: ContexteEmail, mode: ModeEmail): EmailConstruit => {
+  const ctx: ContexteEmail = { ...contexte, versionImages: versionImages(n) };
   const base = objetNumero(n);
   const objet = mode.type === "copie" ? `[À transférer] ${base}` : mode.type === "test" ? `[Test] ${base}` : base;
   const page = lienSite(`/onde/${n.slug}`, n.numero);

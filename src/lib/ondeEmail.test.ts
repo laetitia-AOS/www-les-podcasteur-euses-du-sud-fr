@@ -1,6 +1,7 @@
 // Règles de l'e-mail de L'Onde du Sud (lot 4, gabarit « magazine »), sur un numéro fictif.
 import { describe, expect, it } from "vitest";
 import {
+  versionImages,
   LIEN_INSCRIPTION, ONDE_EXPEDITEUR, ONDE_REPONSE, PHRASE_ABONNE, PHRASE_STOP,
   emailConfirmation, emailNumero, libelleEcoute, resumeBloc, dateCourte, dateCarte, type ContexteEmail, type NumeroEmail,
 } from "../../supabase/functions/_shared/onde-email";
@@ -28,6 +29,9 @@ describe("dates des événements de L'Onde", () => {
   });
 });
 
+// Version des photos : secondes de la dernière modification, en base 36
+const V = Math.floor(Date.parse("2026-12-01T17:00:00.000Z") / 1000).toString(36);
+
 const numero: NumeroEmail = {
   id: "11111111-1111-1111-1111-111111111111",
   numero: 1,
@@ -39,6 +43,7 @@ const numero: NumeroEmail = {
   couverture_alt: "Trois personnes au micro",
   audio_url: "https://exemple.invalid/numero.mp3",
   audio_duree: 725,
+  updated_at: "2026-12-01T17:00:00.000Z",
   blocs: [
     { id: "b1", type: "texte", rubrique: "L'atelier", titre: "Écouter ensemble", texte: "**Le 9 décembre**, on se retrouve pour un *atelier-écoute* à la [Friche](https://exemple.invalid). Venez avec vos extraits préférés, on écoute et on en parle ensemble jusqu'à tard dans la soirée, autour d'un verre." },
     { id: "b2", type: "texte", rubrique: "En bref", texte: "Texte long qui ne doit pas apparaître.", resume: "Résumé choisi par l'équipe." },
@@ -266,9 +271,9 @@ describe("gabarit « magazine » de l'e-mail", () => {
     const sources = [...e.html.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
     expect(sources.length).toBeGreaterThanOrEqual(4);
     for (const src of sources) {
-      expect(src).toMatch(/\/logo-pds-email\.png$|\/storage\/v1\/render\/image\/public\/.+width=\d+|\/onde-media\/.+\?l=1120(&amp;c=1)?$/);
+      expect(src).toMatch(/\/logo-pds-email\.png$|\/storage\/v1\/render\/image\/public\/.+width=\d+|\/onde-media\/.+\?l=1120(&amp;c=1)?&amp;v=[a-z0-9]+$/);
     }
-    expect(e.html).toContain(`${MEDIA}/couverture.jpg?l=1120`);
+    expect(e.html).toContain(`${MEDIA}/couverture.jpg?l=1120&amp;v=${V}"`);
     expect(e.html).toContain("/storage/v1/render/image/public/podcast-thumbnails/pochette.jpg?width=240&amp;height=240&amp;resize=cover&amp;quality=70");
     expect(e.html).not.toContain("ailleurs.invalid");
     expect(imageLegere("https://ailleurs.invalid/a.jpg", 120, 120)).toBeNull();
@@ -317,7 +322,7 @@ describe("gabarit « magazine » de l'e-mail", () => {
 
   it("galerie de 3 photos : rangée de vignettes carrées, légende sans HTML interprété, pas de « Voir les 3 photos »", () => {
     for (const f of ["a", "b", "c"]) {
-      expect(e.html).toMatch(new RegExp(`<img src="[^"]+/${f}\\.jpg\\?l=1120&amp;c=1" width="176" height="176"`));
+      expect(e.html).toMatch(new RegExp(`<img src="[^"]+/${f}\\.jpg\\?l=1120&amp;c=1&amp;v=${V}" width="176" height="176"`));
     }
     expect(e.html).toContain('alt="La salle pendant l\'écoute"');
     expect(e.html).toContain('alt="Les micros"');
@@ -330,7 +335,7 @@ describe("gabarit « magazine » de l'e-mail", () => {
 
   it("galerie d'une seule photo : grande image inchangée et « Voir la photo sur le site → »", () => {
     const une = emailNumero({ ...numero, blocs: [{ id: "g", type: "images", rubrique: "En images", legende: "Photo : Camille", images: [{ url: `${MEDIA}/a.jpg`, alt: "La salle" }] }] }, c, { type: "abonne", lienDesinscription: lien });
-    expect(une.html).toMatch(/<img src="[^"]+\/a\.jpg\?l=1120" width="544" alt="La salle"/);
+    expect(une.html).toMatch(/<img src="[^"]+\/a\.jpg\?l=1120&amp;v=[a-z0-9]+" width="544" alt="La salle"/);
     expect(une.html).not.toContain("c=1");
     expect(une.html).not.toContain('width="176"');
     expect(une.html).toContain("Voir la photo sur le site&nbsp;&rarr;");
@@ -341,7 +346,7 @@ describe("gabarit « magazine » de l'e-mail", () => {
     const bloc = { id: "t", type: "texte", rubrique: "Portrait", titre: "Une voix", texte: "Un texte court." };
     const image = { image: `${MEDIA}/portrait.jpg`, image_alt: 'Camille "au" micro', image_credit: "Photo : <i>Alex</i>" };
     const rendu = (b: object) => emailNumero({ ...numero, couverture_url: null, blocs: [b as NumeroEmail["blocs"][number]] }, c, { type: "abonne", lienDesinscription: lien });
-    const tableau = /<table[^>]*dir="(ltr|rtl)"[^>]*><tr>\s*<td class="pile" dir="ltr" width="220"[^>]*><a href="[^"]+#b01"><img class="pleine" src="[^"]+\/portrait\.jpg\?l=1120" width="220" alt="Camille &quot;au&quot; micro"/;
+    const tableau = /<table[^>]*dir="(ltr|rtl)"[^>]*><tr>\s*<td class="pile" dir="ltr" width="220"[^>]*><a href="[^"]+#b01"><img class="pleine" src="[^"]+\/portrait\.jpg\?l=1120&amp;v=[a-z0-9]+" width="220" alt="Camille &quot;au&quot; micro"/;
 
     it("à droite par défaut : image en première cellule, table lue de droite à gauche, crédit sans HTML interprété", () => {
       const r = rendu({ ...bloc, ...image });
@@ -419,5 +424,28 @@ describe("gabarit « magazine » de l'e-mail", () => {
     for (const t of ["Deux villes, deux soirs", "Voix du Port, de Camille Durand", "Le réseau à l'antenne", "Adhésion 2027", "Soutenir l'asso par un don : https://exemple.invalid/don", "Se désinscrire"]) {
       expect(e.texte).toContain(t);
     }
+  });
+});
+
+describe("version des photos (cache des messageries)", () => {
+  const sources = (html: string) => [...html.matchAll(/<img[^>]* src="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")).filter((u) => u.includes("/onde-media/"));
+  it("ajoute « v » à toutes les photos du numéro, et seulement à elles", () => {
+    const e = emailNumero(numero, ctx, { type: "copie" });
+    const photos = sources(e.html);
+    expect(photos.length).toBeGreaterThanOrEqual(1);
+    for (const u of photos) expect(u).toMatch(new RegExp(`\\?l=1120(&c=1)?&v=${V}$`));
+    expect(e.html).not.toMatch(/render\/image\/public\/[^"]+v=/);
+    expect(e.html).not.toContain(`logo-pds-email.png?`);
+  });
+  it("change d'adresse quand le numéro est modifié", () => {
+    const apres = emailNumero({ ...numero, updated_at: "2026-12-01T17:30:00.000Z" }, ctx, { type: "copie" });
+    const avant = emailNumero(numero, ctx, { type: "copie" });
+    expect(sources(apres.html)[0]).not.toBe(sources(avant.html)[0]);
+    expect(versionImages({ updated_at: "2026-12-01T17:00:00.000Z" })).toBe(V);
+  });
+  it("sans date de modification : adresse sans version, jamais « v= » vide", () => {
+    const e = emailNumero({ ...numero, updated_at: null }, ctx, { type: "copie" });
+    expect(e.html).not.toContain("v=\"");
+    expect(sources(e.html)[0]).toMatch(/\?l=1120$/);
   });
 });
