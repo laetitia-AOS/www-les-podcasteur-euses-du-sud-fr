@@ -9,7 +9,7 @@ const { membre, evenement } = vi.hoisted(() => ({ membre: {
   vignette_url: null as string | null, nom_podcast: "Voix fictives", ville: "Marseille", slug: "voix-fictives", type_profil: "podcasteur",
 }, evenement: {
   id: "11111111-1111-1111-1111-111111111111", titre: "Atelier-écoute à Marseille",
-  date_debut: "2026-12-09T17:30:00Z", date_fin: null, lieu: "Salle fictive", adresse: "Marseille",
+  date_debut: "2026-12-09T17:30:00Z", date_fin: null as string | null, lieu: "Salle fictive", adresse: "Marseille",
   origine: "pds", inscription_activee: true, sous_titre: "Binômes puis écoute <ensemble>.",
   podcasts_invites: [] as { nom_podcast: string; host: string }[],
 } }));
@@ -36,7 +36,26 @@ const render = (vue: React.ReactElement) => {
   container.innerHTML = renderToStaticMarkup(vue);
   return { container };
 };
-afterEach(() => { evenement.podcasts_invites = []; evenement.sous_titre = "Binômes puis écoute <ensemble>."; membre.photo_url = null; membre.vignette_url = null; });
+afterEach(() => { evenement.podcasts_invites = []; evenement.sous_titre = "Binômes puis écoute <ensemble>."; evenement.date_debut = "2026-12-09T17:30:00Z"; evenement.date_fin = null; membre.photo_url = null; membre.vignette_url = null; });
+
+describe("NumeroVue — dates de l'agenda", () => {
+  it("plusieurs jours : plage parisienne sans heure", () => {
+    evenement.date_debut = "2027-01-10T23:00:00Z";
+    evenement.date_fin = "2027-01-16T22:59:00Z";
+    const { container } = render(<MemoryRouter><NumeroVue n={numero} /></MemoryRouter>);
+    expect(container.querySelector("time")?.textContent).toBe("du lun. 11 au sam. 16 janv.");
+  });
+  it("minuit : date sans heure", () => {
+    evenement.date_debut = "2027-01-10T23:00:00Z";
+    const { container } = render(<MemoryRouter><NumeroVue n={numero} /></MemoryRouter>);
+    expect(container.querySelector("time")?.textContent).toBe("lundi 11 janvier");
+  });
+  it("horaire normal inchangé", () => {
+    evenement.date_debut = "2026-12-15T18:00:00Z";
+    const { container } = render(<MemoryRouter><NumeroVue n={numero} /></MemoryRouter>);
+    expect(container.querySelector("time")?.textContent).toBe("mardi 15 décembre · 19h00");
+  });
+});
 
 describe("NumeroVue — image des nouveaux membres", () => {
   const nouveaux: NumeroOnde = { ...numero, blocs: [{ id: "nouveaux", type: "nouveaux_membres", rubrique: "Nouveaux membres", mois: "2026-11-01" }] };

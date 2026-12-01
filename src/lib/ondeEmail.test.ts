@@ -2,12 +2,31 @@
 import { describe, expect, it } from "vitest";
 import {
   LIEN_INSCRIPTION, ONDE_EXPEDITEUR, ONDE_REPONSE, PHRASE_ABONNE, PHRASE_STOP,
-  emailConfirmation, emailNumero, libelleEcoute, resumeBloc, type ContexteEmail, type NumeroEmail,
+  emailConfirmation, emailNumero, libelleEcoute, resumeBloc, dateCourte, dateCarte, type ContexteEmail, type NumeroEmail,
 } from "../../supabase/functions/_shared/onde-email";
 import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement } from "../../supabase/functions/_shared/onde-gabarit";
 
 const STOCKAGE = "https://abcd.supabase.co/storage/v1/object/public/podcast-thumbnails";
 const MEDIA = "https://abcd.supabase.co/functions/v1/onde-media/11111111-1111-1111-1111-111111111111";
+
+describe("dates des événements de L'Onde", () => {
+  it("plusieurs jours à Paris : plage sans heure dans les deux formats", () => {
+    for (const format of [dateCourte, dateCarte]) {
+      expect(format("2027-01-10T23:00:00Z", "2027-01-16T22:59:00Z")).toBe("du lun. 11 au sam. 16 janv.");
+      expect(format("2026-12-30T23:00:00Z", "2027-01-02T22:59:00Z")).toBe("du jeu. 31 déc. 2026 au sam. 2 janv. 2027");
+      expect(format("2026-11-29T23:00:00Z", "2026-12-02T22:59:00Z")).toBe("du lun. 30 nov. au mer. 2 déc.");
+    }
+  });
+  it("minuit à Paris : pas d'heure, y compris en été", () => {
+    expect(dateCourte("2027-01-10T23:00:00Z")).toBe("lun. 11 janv.");
+    expect(dateCarte("2027-01-10T23:00:00Z")).toBe("lundi 11 janvier");
+    expect(dateCourte("2027-06-10T22:00:00Z")).toBe("ven. 11 juin");
+  });
+  it("horaire normal inchangé et fin dans le même jour parisien", () => {
+    expect(dateCourte("2026-12-15T18:00:00Z", "2026-12-15T20:00:00Z")).toBe("mar. 15 déc. · 19h00");
+    expect(dateCarte("2026-12-15T18:00:00Z")).toBe("mardi 15 décembre · 19h00");
+  });
+});
 
 const numero: NumeroEmail = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -40,6 +59,16 @@ const lien = "https://www.les-podcasteur-euses-du-sud.fr/onde/desinscription?jet
 
 describe("e-mail d'un numéro", () => {
   const abonne = emailNumero(numero, ctx, { type: "abonne", lienDesinscription: lien });
+
+  it("transmet la date de fin aux cartes, listes et version texte", () => {
+    for (const origine of ["pds", "membre"]) {
+      const e = emailNumero(numero, { ...ctx, evenements: [{ ...ctx.evenements[0], origine, date_debut: "2027-01-10T23:00:00Z", date_fin: "2027-01-16T22:59:00Z" }] }, { type: "copie" });
+      for (const version of [e.html, e.texte]) {
+        expect(version).toContain("du lun. 11 au sam. 16 janv.");
+        expect(version).not.toContain("00h00");
+      }
+    }
+  });
 
   it("reprend le format d'une carte sans invités et échappe son contenu", () => {
     const e = emailNumero(numero, { ...ctx, evenements: [{ ...ctx.evenements[0], origine: "pds", podcasts_invites: [], sous_titre: "Binômes puis écoute <ensemble> & échanges." }] }, { type: "copie" });

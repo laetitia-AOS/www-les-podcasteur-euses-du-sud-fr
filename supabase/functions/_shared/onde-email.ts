@@ -3,7 +3,7 @@
 // Mise en page pour les messageries : tableaux, 600 px, styles en ligne, texte lisible sans images, version texte brut.
 import { invitesEvenement, type FicheInvite, type InviteAffiche } from "./invites.ts";
 import { lienHttps, numerosAffiches } from "./onde-numerotation.ts";
-import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement } from "./onde-gabarit.ts";
+import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement, plageDatesOnde, minuitParis } from "./onde-gabarit.ts";
 
 export const SITE = "https://www.les-podcasteur-euses-du-sud.fr";
 export const ONDE_EXPEDITEUR = "L'Onde du Sud <onde@les-podcasteur-euses-du-sud.fr>";
@@ -99,7 +99,7 @@ export type NumeroEmail = {
 };
 /** podcasts_invites : champ « Podcasts invités » de l'agenda, affiché sous « Ce qu'on écoutera ensemble ». */
 export type EvenementEmail = {
-  id: string; titre: string; sous_titre?: string | null; date_debut: string; lieu?: string | null; adresse?: string | null; slug?: string | null; podcasts_invites?: unknown;
+  id: string; titre: string; sous_titre?: string | null; date_debut: string; date_fin?: string | null; lieu?: string | null; adresse?: string | null; slug?: string | null; podcasts_invites?: unknown;
   /** Qui organise (carte « Je m'inscris » pour les rendez-vous de l'association) et si l'inscription est ouverte. */
   origine?: string | null; propose_par_nom?: string | null; organisateur_exterieur?: boolean | null; inscription_activee?: boolean | null;
 };
@@ -187,21 +187,25 @@ export const lienSite = (href: string, numero: number) => {
 const lienSur = (h?: string | null) => !!h && (/^https?:\/\/[^\s<>"]+$/i.test(h) || /^\/(?!\/)[^\s<>"]*$/.test(h));
 
 /** « sam. 12 déc. · 18h30 », heure de Paris. */
-export const dateCourte = (iso: string) => {
+export const dateCourte = (iso: string, fin?: string | null) => {
+  const plage = plageDatesOnde(iso, fin);
+  if (plage) return plage;
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "";
   const jour = d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Paris" });
   const heure = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).replace(":", "h");
-  return `${jour} · ${heure}`;
+  return minuitParis(iso) ? jour : `${jour} · ${heure}`;
 };
 
 /** « MERCREDI 9 DÉCEMBRE · 18H30 », heure de Paris (bandeau des cartes d'événement). */
-export const dateCarte = (iso: string) => {
+export const dateCarte = (iso: string, fin?: string | null) => {
+  const plage = plageDatesOnde(iso, fin);
+  if (plage) return plage;
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "";
   const jour = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
   const heure = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).replace(":", "h");
-  return `${jour} · ${heure}`;
+  return minuitParis(iso) ? jour : `${jour} · ${heure}`;
 };
 
 /** « Écouter ce numéro (12 min) » ; sans version audio : « Lire ce numéro ». */
@@ -387,7 +391,7 @@ const carteEvenement = (e: EvenementEmail, numero: number, ctx: ContexteEmail) =
   const action = e.inscription_activee === false ? "Voir l'événement" : ville ? `Je m'inscris à ${ville}` : "Je m'inscris";
   return `${espace(14)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:2px solid ${C.encre};">
 <tr><td bgcolor="${C.encre}" style="background:${C.encre};padding:14px 16px;">
-<p style="margin:0;font-family:${MONO};font-size:11px;line-height:16px;letter-spacing:0.5px;text-transform:uppercase;color:${C.orange};font-weight:600;">${esc(dateCarte(e.date_debut))}</p>
+<p style="margin:0;font-family:${MONO};font-size:11px;line-height:16px;letter-spacing:0.5px;text-transform:uppercase;color:${C.orange};font-weight:600;">${esc(dateCarte(e.date_debut, e.date_fin))}</p>
 <p style="margin:4px 0 0 0;${condense(70)}font-size:30px;line-height:31px;color:${C.fond};"><a href="${esc(href)}" style="color:${C.fond};text-decoration:none;">${esc(ville || titre)}</a></p>
 ${sous ? `<p style="margin:6px 0 0 0;font-family:${MONO};font-size:11px;line-height:16px;color:${C.grisClair};">${esc(sous)}</p>` : ""}
 </td></tr>
@@ -402,7 +406,7 @@ const listeEvenements = (evs: EvenementEmail[], numero: number, ctx: ContexteEma
     .map((e) => {
       const invites = invitesHtml(invitesEvenement(e.podcasts_invites, ctx.fiches || []), numero, ctx);
       return `<tr><td style="padding:8px 0;border-top:1px solid ${C.filet};font-family:${POLICE};font-size:15px;line-height:22px;color:${C.encre};">
-<span style="font-family:${MONO};font-size:12px;color:${C.bleu};font-weight:600;">${esc(dateCourte(e.date_debut))}</span><br>
+<span style="font-family:${MONO};font-size:12px;color:${C.bleu};font-weight:600;">${esc(dateCourte(e.date_debut, e.date_fin))}</span><br>
 <a href="${esc(lienEvenement(e, numero))}" style="color:${C.encre};font-weight:700;text-decoration:underline;">${esc(titreEvenement(e.titre))}</a>${e.lieu ? `<span style="color:${C.gris};"> — ${esc(e.lieu)}</span>` : ""}${invites ? `${espace(8)}${invites}` : ""}</td></tr>`;
     })
     .join("")}</table>`;
@@ -448,7 +452,7 @@ const rendreBloc = (b: BlocEmail, i: number, n: NumeroEmail, ctx: ContexteEmail,
     evs.forEach((e) => {
       const inv = invitesTexte(invitesEvenement(e.podcasts_invites, ctx.fiches || []), n.numero);
       const format = !inv && estRendezVousPds(e) ? (e.sous_titre || "").trim() : "";
-      texte.push(`- ${dateCourte(e.date_debut)} : ${titreEvenement(e.titre)}${e.lieu ? ` — ${e.lieu}` : ""}\n  ${lienEvenement(e, n.numero)}${inv ? `\n${inv}` : format ? `\n  LE FORMAT DE LA SOIRÉE : ${format}` : ""}`);
+      texte.push(`- ${dateCourte(e.date_debut, e.date_fin)} : ${titreEvenement(e.titre)}${e.lieu ? ` — ${e.lieu}` : ""}\n  ${lienEvenement(e, n.numero)}${inv ? `\n${inv}` : format ? `\n  LE FORMAT DE LA SOIRÉE : ${format}` : ""}`);
     });
   } else if (b.type === "nouveaux_membres") {
     const ms = ctx.membres[b.id] || [];

@@ -32,6 +32,35 @@ export const villeEvenement = (e: { adresse?: string | null; titre?: string | nu
   return t ? t[1] : "";
 };
 
+/** Plage de jours civils à Paris, sans heures ; null pour un événement d'une seule journée. */
+export const plageDatesOnde = (debut: string, fin?: string | null): string | null => {
+  const d = new Date(debut);
+  const f = fin ? new Date(fin) : null;
+  if (!f || isNaN(d.getTime()) || isNaN(f.getTime()) || f < d) return null;
+  const options = { timeZone: "Europe/Paris" };
+  const jour = (date: Date) => date.toLocaleDateString("fr-CA", options);
+  if (jour(d) === jour(f)) return null;
+  const mois = (date: Date) => date.toLocaleDateString("fr-CA", { ...options, year: "numeric", month: "2-digit" });
+  const annee = (date: Date) => date.toLocaleDateString("fr-FR", { ...options, year: "numeric" });
+  const changeAnnee = annee(d) !== annee(f);
+  const premier = d.toLocaleDateString("fr-FR", {
+    ...options, weekday: "short", day: "numeric", ...(mois(d) !== mois(f) ? { month: "short" } : {}),
+    ...(changeAnnee ? { year: "numeric" } : {}),
+  });
+  const dernier = f.toLocaleDateString("fr-FR", {
+    ...options, weekday: "short", day: "numeric", month: "short", ...(changeAnnee ? { year: "numeric" } : {}),
+  });
+  return `du ${premier} au ${dernier}`;
+};
+
+/** Minuit à Paris n'est pas un horaire annoncé. */
+export const minuitParis = (iso: string): boolean => {
+  const d = new Date(iso);
+  return !isNaN(d.getTime()) && d.toLocaleTimeString("fr-FR", {
+    timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }) === "00:00";
+};
+
 // ——— Images légères (e-mail) ———
 // Jamais une image à sa taille d'origine dans un e-mail : le stockage sert une version réduite, environ deux fois la taille affichée.
 

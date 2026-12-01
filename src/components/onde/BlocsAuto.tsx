@@ -8,7 +8,8 @@ import BoutonEcoute, { type Resoudre } from "@/components/onde/BoutonEcoute";
 import { QrEcoute, useImpression } from "@/components/onde/impressionOnde";
 import { eventHref } from "@/components/agenda/EventRow";
 import { cityFromAddress, isOnline, useHomeProfiles } from "@/components/home/useHomeData";
-import { dateParis, horairesParis, dateLongue, readableTitle, surPlusieursJours } from "@/lib/events";
+import { dateParis, horairesParis, readableTitle } from "@/lib/events";
+import { plageDatesOnde, minuitParis } from "../../../supabase/functions/_shared/onde-gabarit";
 import { ficheHref } from "@/lib/seo";
 import { aUnPodcast, cleanCity, formatName, fullName, linkUnderline, titreFiche } from "@/lib/pds";
 import { origineEvenement, useEvenementsChoisis, useNouveauxMembres, usePodcastChoisi, usePodcastsChoisis } from "@/lib/ondeBlocs";
@@ -72,9 +73,7 @@ const InvitesEvenement = ({ invites, fiches, titreEvt }: { invites: unknown; fic
 
 /** « MERCREDI 9 DÉCEMBRE · 18h30–21h30 » (ou « Du 19 au 20 juin 2026 » sur plusieurs jours), heure de Paris. */
 const quandCarte = (debut: string, fin?: string | null) =>
-  surPlusieursJours(debut, fin)
-    ? dateLongue(debut, fin)
-    : `${dateParis(debut, { weekday: "long", day: "numeric", month: "long" })} · ${horairesParis(debut, fin)}`;
+  plageDatesOnde(debut, fin) || `${dateParis(debut, { weekday: "long", day: "numeric", month: "long" })}${minuitParis(debut) ? "" : ` · ${horairesParis(debut, fin)}`}`;
 
 /** Événements : cartes à bandeau noir (date en orange, ville ou titre en grand, lieu), invités, « Je m'inscris » pour les rendez-vous de l'association. */
 export const VueEvenements = ({ b }: { b: BlocEvenements }) => {
