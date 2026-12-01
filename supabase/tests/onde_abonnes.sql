@@ -57,11 +57,12 @@ BEGIN
   IF public.onde_desinscrire(j) <> 'desinscrit' THEN RAISE EXCEPTION 'ECHEC : deuxième clic de désinscription'; END IF;
   IF public.onde_confirmer(j) <> 'desinscrit' THEN RAISE EXCEPTION 'ECHEC : un ancien lien de confirmation réabonne'; END IF;
   IF public.onde_reinscrire(j) <> 'actif' THEN RAISE EXCEPTION 'ECHEC : réinscription'; END IF;
-  -- Désinscrit·e qui renvoie le formulaire, case cochée : de nouveau actif·ve tout de suite
+  -- Le formulaire public ne peut réabonner une personne désinscrite.
   PERFORM public.onde_desinscrire(j);
   UPDATE public.onde_abonnes SET essais = 0 WHERE jeton = j;
   PERFORM public.onde_inscrire('Test', 'onde-ab-1@exemple.invalid', true, 'onde');
-  IF (SELECT statut FROM public.onde_abonnes WHERE jeton = j) <> 'actif' THEN RAISE EXCEPTION 'ECHEC : formulaire renvoyé après désinscription'; END IF;
+  IF (SELECT statut FROM public.onde_abonnes WHERE jeton = j) <> 'desinscrit' THEN RAISE EXCEPTION 'ECHEC : le formulaire public réabonne une adresse désinscrite'; END IF;
+  IF public.onde_reinscrire(j) <> 'actif' THEN RAISE EXCEPTION 'ECHEC : lien personnel de réabonnement'; END IF;
   IF public.onde_desinscrire(gen_random_uuid()) <> 'introuvable' THEN RAISE EXCEPTION 'ECHEC : jeton inconnu accepté'; END IF;
 
   -- Destinataires : adhérent·e à jour inclus·e d'office, sauf désinscrit·e ; non-adhérent·e seulement si actif·ve

@@ -1,6 +1,7 @@
 // L'Onde du Sud, la lettre mensuelle des Podcasteur·euses du Sud : types, règles, mise en forme et chargements.
 // Les mêmes règles sont appliquées côté serveur (déclencheur guard_onde_numeros) ; ici, elles guident la saisie.
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Episode } from "@/lib/episodes";
@@ -499,26 +500,30 @@ export const fichiersNumero = (n: Pick<NumeroOnde, "couverture_url" | "audio_url
 
 /**
  * Pour l'équipe (éditeur, aperçu) : les fichiers d'un brouillon ne sont pas publics,
- * on les lit par des liens temporaires d'une heure.
+ * on les télécharge sous les droits de la session, sans lien privé partageable.
  */
 export const useFichiersEquipe = (urls: string[]) => {
   const chemins = [...new Set(urls.map(cheminFichier).filter((c): c is string => !!c))].sort();
   const q = useQuery({
     queryKey: ["onde-fichiers-equipe", chemins],
     enabled: chemins.length > 0,
-    staleTime: 30 * 60 * 1000,
+    staleTime: 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase.storage.from("onde").createSignedUrls(chemins, 3600);
-      if (error) throw error;
-      const table: Record<string, string> = {};
-      (data || []).forEach((d) => { if (d.path && d.signedUrl) table[d.path] = d.signedUrl; });
+      const table: Record<string, Blob> = {};
+      await Promise.all(chemins.map(async (chemin) => {
+        const { data, error } = await supabase.storage.from("onde").download(chemin);
+        if (error) throw error;
+        if (data) table[chemin] = data;
+      }));
       return table;
     },
   });
+  const fichiers = useMemo(() => Object.fromEntries(Object.entries(q.data || {}).map(([chemin, blob]) => [chemin, URL.createObjectURL(blob)])), [q.data]);
+  useEffect(() => () => { Object.values(fichiers).forEach((u) => URL.revokeObjectURL(u)); }, [fichiers]);
   // Tant que le lien temporaire n'est pas prêt, rien n'est demandé (jamais l'adresse publique d'un brouillon)
   return (url: string): string | undefined => {
     const c = cheminFichier(url);
-    return c ? q.data?.[c] : url;
+    return c ? fichiers[c] : url;
   };
 };
 

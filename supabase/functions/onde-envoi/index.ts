@@ -14,7 +14,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const NON_CONFIGURE = { code: "non_configure", error: "Envoi pas encore configuré" };
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOT = 50;
@@ -88,8 +88,8 @@ async function contexte(n: NumeroEmail, equipe?: Client): Promise<ContexteEmail>
 }
 
 /**
- * Aperçu d'un brouillon : ses photos ne sont pas publiques, elles sont montrées par des liens temporaires d'une heure,
- * déjà réduits comme dans l'e-mail envoyé. Jamais utilisé pour un envoi réel (un numéro envoyé est publié).
+ * Aperçu d'un brouillon : photos intégrées à la réponse autorisée, sans lien privé réutilisable.
+ * Jamais utilisé pour un envoi réel (un numéro envoyé est publié).
  */
 async function imagesBrouillon(admin: Client, n: NumeroEmail): Promise<Record<string, string>> {
   const urls = [...new Set([n.couverture_url, ...n.blocs.flatMap((b) => (b.images || []).map((i) => i.url))])].filter(estPhotoOnde);
@@ -97,8 +97,21 @@ async function imagesBrouillon(admin: Client, n: NumeroEmail): Promise<Record<st
   await Promise.all(urls.map(async (u) => {
     const chemin = /\/onde-media\/((?:depots\/)?[0-9a-f-]{36}\/[A-Za-z0-9_-]+\.(?:jpg|png|webp))$/.exec(u)?.[1];
     if (!chemin) return;
-    const { data } = await admin.storage.from("onde").createSignedUrl(chemin, 3600, { transform: { width: LARGEUR_PHOTO_EMAIL, quality: QUALITE_PHOTO_EMAIL } });
-    if (data?.signedUrl) table[u] = data.signedUrl;
+    const cle = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!cle) throw new Error("Stockage indisponible");
+    for (const [largeur, qualite] of [[LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL], [896, 50], [672, 40], [448, 35], [280, 30]]) {
+      const r = await fetch(`${url}/storage/v1/render/image/authenticated/onde/${chemin}?width=${largeur}&quality=${qualite}`, { headers: { Authorization: `Bearer ${cle}`, apikey: cle } });
+      if (!r.ok) { await r.body?.cancel(); throw new Error("Image indisponible"); }
+      const mime = (r.headers.get("Content-Type") || "").split(";")[0];
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) { await r.body?.cancel(); throw new Error("Image invalide"); }
+      const octets = new Uint8Array(await r.arrayBuffer());
+      if (octets.length >= 150_000) continue;
+      let binaire = "";
+      for (const octet of octets) binaire += String.fromCharCode(octet);
+      table[u] = `data:${mime};base64,${btoa(binaire)}`;
+      break;
+    }
+    if (!table[u]) throw new Error("Image trop lourde");
   }));
   return table;
 }

@@ -1,5 +1,14 @@
 # Refonte visuelle — feuille de route
 
+## Sécurité — sept alertes sélectionnées (1 décembre)
+- [x] Avis : badge membre fondé sur une identité vérifiée
+- [x] Aperçus L'Onde : supprimer les liens privés réutilisables
+- [x] Rapport hebdomadaire : contrôler la tâche autorisée (même horaire, ancienne tâche en pause)
+- [ ] Confirmation d'événement : supprimer la recherche publique par adresse — changement du parcours d'inscription à valider avant intervention
+- [x] L'Onde : préserver la désinscription face au formulaire public
+- [ ] Questions et devis studios : décision attendue sur les envois publics
+- [x] Tests fictifs (51 tests + contrôle SQL annulé), redéploiements et statuts des quatre alertes corrigées ; trois alertes restent actives en attente d'accord
+
 - [x] 1. Menu, bas de page, accueil (+ lecteur audio, épisodes RSS, case Flux RSS)
 - [x] 2. Écouter (/ecouter)
 - [x] 3. Fiche créateur·ice (+ formulaire « Écrire à… », messages transmis depuis l'admin)

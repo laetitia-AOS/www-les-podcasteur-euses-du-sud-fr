@@ -4,6 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.0'
 import { envoyer } from '../_shared/notifications.ts'
 import { DESTINATAIRE_RAPPORT } from '../_shared/transactional-email-templates/rapport-semaine.tsx'
+import { authenticateCronRequest } from '../_shared/cron-auth.ts'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -19,6 +20,8 @@ export const lundiPrecedent = (maintenant = new Date()) => {
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+  const refus = authenticateCronRequest(req)
+  if (refus) return refus
   const debut = lundiPrecedent()
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const { data, error } = await admin.rpc('rapport_semaine', { _debut: debut })

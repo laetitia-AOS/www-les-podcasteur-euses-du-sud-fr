@@ -51,7 +51,16 @@ Deno.serve(async (req) => {
     if (String(body?.website || "").trim()) return json({ ok: true });
 
     const nom = String(body?.nom || "").trim();
-    const email = String(body?.email || "").trim().toLowerCase();
+    let email = String(body?.email || "").trim().toLowerCase();
+    let membre = false;
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    if (token && token !== Deno.env.get("SUPABASE_ANON_KEY")) {
+      const { data, error } = await admin.auth.getUser(token);
+      if (error || !data.user?.email || !data.user.email_confirmed_at) return json({ error: "Reconnecte-toi pour laisser un avis." }, 401);
+      email = data.user.email.trim().toLowerCase();
+      const { data: aJour } = await admin.rpc("membre_a_jour", { _email: email });
+      membre = aJour === true;
+    }
     const commentaire = String(body?.commentaire || "").trim();
     const note = Number(body?.note);
 
@@ -67,7 +76,7 @@ Deno.serve(async (req) => {
     if (!visible) return json({ error: "Ce podcast n'est pas visible sur le site pour le moment." }, 400);
 
     // Le déclencheur refuse : auto-avis, deuxième avis de la même personne, plus de 5 envois/heure.
-    const { error } = await admin.from("avis").insert({ podcast_id: podcastId, nom, email, note, commentaire });
+    const { error } = await admin.from("avis").insert({ podcast_id: podcastId, nom, email, note, commentaire, membre });
     if (error) {
       if (error.code === "P0001") {
         return json({ error: error.message }, error.hint === "rate_limit" ? 429 : 400);
