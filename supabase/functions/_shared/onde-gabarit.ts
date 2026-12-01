@@ -71,6 +71,14 @@ const RE_ONDE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/onde-media\
 export const LARGEUR_PHOTO_EMAIL = 1120;
 export const QUALITE_PHOTO_EMAIL = 60;
 
+/** Côté (en pixels) des vignettes carrées d'une galerie servies par « onde-media » (?l=1120&c=1) : deux fois les 176 px de l'e-mail. */
+export const COTE_VIGNETTE_EMAIL = 352;
+
+/** Image à côté du texte : à droite, sauf choix « gauche ». */
+export const positionImage = (p?: string | null): "gauche" | "droite" => (p === "gauche" ? "gauche" : "droite");
+/** Une galerie de 2 photos ou plus s'affiche en rangée de vignettes carrées (page et e-mail). */
+export const GALERIE_PAR_LIGNE = 3;
+
 /** Vrai pour une photo d'un numéro (couverture, galerie), servie par « onde-media ». */
 export const estPhotoOnde = (url?: string | null): url is string => !!url && RE_ONDE.test(url);
 
@@ -83,6 +91,7 @@ export const imageLegere = (url: string | null | undefined, largeur: number, hau
   const u = (url || "").trim();
   const m = RE_PUBLIC.exec(u);
   if (m) return `${m[1]}/storage/v1/render/image/public/${m[2]}?width=${largeur * 2}${hauteur ? `&height=${hauteur * 2}&resize=cover` : ""}&quality=70`;
-  if (RE_ONDE.test(u)) return `${u}?l=${LARGEUR_PHOTO_EMAIL}`;
+  // Photo d'un numéro : version réduite ; avec une hauteur, vignette carrée recadrée au centre (galerie en rangée)
+  if (RE_ONDE.test(u)) return `${u}?l=${LARGEUR_PHOTO_EMAIL}${hauteur ? "&c=1" : ""}`;
   return null;
 };

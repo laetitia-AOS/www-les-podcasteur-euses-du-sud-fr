@@ -73,6 +73,50 @@ const EditeurBloc = ({
           </>
         )}
 
+        {b.type === "texte" && (
+          <fieldset className="border border-filet p-4 space-y-4">
+            <legend className="px-1 text-sm font-bold">Image à côté du texte (facultatif)</legend>
+            {b.image && (
+              <>
+                <div className="flex flex-wrap items-start gap-4">
+                  <img src={resoudre(b.image)} alt="" className="w-40 h-auto border border-filet" />
+                  <button
+                    type="button"
+                    className={btnSecondary}
+                    onClick={() => onChange({ ...b, image: undefined, image_alt: undefined, image_credit: undefined, image_position: undefined })}
+                  >
+                    <X className="w-4 h-4" aria-hidden /> Retirer l'image
+                  </button>
+                </div>
+                <Champ id={`${pid}-image-alt`} label="Texte alternatif de l'image *" max={LIMITES_ONDE.alt} n={(b.image_alt || "").length}>
+                  <Input id={`${pid}-image-alt`} value={b.image_alt || ""} placeholder="Ce que montre l'image" aria-invalid={!(b.image_alt || "").trim()} onChange={(e) => onChange({ ...b, image_alt: e.target.value })} />
+                </Champ>
+                <Champ id={`${pid}-image-credit`} label="Crédit" max={LIMITES_ONDE.creditImage} n={(b.image_credit || "").length} aide="Facultatif. Affiché en petit sous l'image.">
+                  <Input id={`${pid}-image-credit`} value={b.image_credit || ""} placeholder="Ex. : Photo : …" onChange={(e) => onChange({ ...b, image_credit: e.target.value })} />
+                </Champ>
+                <fieldset className="space-y-1.5">
+                  <legend className="text-sm font-medium">Place de l'image</legend>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    {(["gauche", "droite"] as const).map((p) => (
+                      <label key={p} className="inline-flex items-center gap-2 min-h-[44px] text-[15px]">
+                        <input type="radio" name={`${pid}-image-position`} className="w-4 h-4 accent-primary" checked={(b.image_position === "gauche" ? "gauche" : "droite") === p} onChange={() => onChange({ ...b, image_position: p })} />
+                        {p === "gauche" ? "À gauche du texte" : "À droite du texte"}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              </>
+            )}
+            <BoutonFichier
+              label={b.image ? "Remplacer l'image" : "Envoyer une image"}
+              accept={IMAGE_TYPES.join(",")}
+              enCours={envoi === `${pid}-image`}
+              onFiles={(f) => f[0] && envoyer(`${pid}-image`, f[0], "image", (url) => onChange({ ...b, image: url, image_position: b.image_position === "gauche" ? "gauche" : "droite" }))}
+            />
+            <p className="text-xs text-muted-foreground">JPG, PNG ou WebP, réduite automatiquement. Sur ordinateur, l'image se place à côté du texte ; sur téléphone et dans l'e-mail sur petit écran, elle passe au-dessus.</p>
+          </fieldset>
+        )}
+
         {b.type === "images" && (
           <div className="space-y-3">
             {b.images.length > 0 && (
@@ -120,7 +164,7 @@ const EditeurBloc = ({
                 }}
               />
             )}
-            <p className="text-xs text-muted-foreground">De 1 à 6 photos (JPG, PNG ou WebP), réduites automatiquement pour le web. Chaque photo a besoin d'un texte alternatif. La première s'affiche en grand, les autres en vignettes.</p>
+            <p className="text-xs text-muted-foreground">De 1 à 6 photos (JPG, PNG ou WebP), réduites automatiquement pour le web. Chaque photo a besoin d'un texte alternatif. Une seule photo s'affiche en grand ; à partir de deux, elles s'affichent toutes en vignettes carrées, côte à côte.</p>
             <Champ id={`${pid}-legende`} label="Légende" max={LIMITES_ONDE.legende} n={(b.legende || "").length} aide="Facultatif. Affichée sous la galerie : lieu, date, crédits photo.">
               <Input id={`${pid}-legende`} value={b.legende || ""} placeholder="Ex. : Atelier d'écoute du 9 novembre, CultureShock, Marseille. Photos : …" onChange={(e) => onChange({ ...b, legende: e.target.value })} />
             </Champ>

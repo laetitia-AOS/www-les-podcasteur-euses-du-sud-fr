@@ -5,7 +5,7 @@
 // « ?l=1120 » : photo réduite pour l'e-mail (jamais l'originale dans un e-mail), fabriquée par le stockage.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { jpegEmail } from "../_shared/onde-image.ts";
-import { LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL } from "../_shared/onde-gabarit.ts";
+import { COTE_VIGNETTE_EMAIL, LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL } from "../_shared/onde-gabarit.ts";
 
 const CHEMIN = /\/onde-media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([A-Za-z0-9_-]+)\.(jpg|png|webp|mp3)$/;
 // Lot 5 : fichier déposé par un·e membre, servi seulement quand le dépôt est dans un numéro publié
@@ -48,9 +48,12 @@ Deno.serve(async (req) => {
   const range = req.headers.get("Range");
   if (range && /^bytes=\d*-\d*$/.test(range)) headers.Range = range;
   // Demande d'une image légère : si la réduction échoue, jamais de repli sur l'originale.
-  const reduite = ext !== "mp3" && new URL(req.url).searchParams.get("l") === String(LARGEUR_PHOTO_EMAIL);
+  const params = new URL(req.url).searchParams;
+  const reduite = ext !== "mp3" && params.get("l") === String(LARGEUR_PHOTO_EMAIL);
+  // « c=1 » : vignette carrée d'une galerie, recadrée au centre
+  const taille = reduite && params.get("c") === "1" ? `width=${COTE_VIGNETTE_EMAIL}&height=${COTE_VIGNETTE_EMAIL}&resize=cover` : `width=${LARGEUR_PHOTO_EMAIL}`;
   if (reduite) {
-    const mini = await fetch(`${url}/storage/v1/render/image/authenticated/onde/${objet}?width=${LARGEUR_PHOTO_EMAIL}&quality=${QUALITE_PHOTO_EMAIL}`, { headers: { Authorization: `Bearer ${cle}`, apikey: cle } });
+    const mini = await fetch(`${url}/storage/v1/render/image/authenticated/onde/${objet}?${taille}&quality=${QUALITE_PHOTO_EMAIL}`, { headers: { Authorization: `Bearer ${cle}`, apikey: cle } });
     if (!mini.ok) { await mini.body?.cancel(); return introuvable(); }
     try {
       const jpg = await jpegEmail(new Uint8Array(await mini.arrayBuffer()));

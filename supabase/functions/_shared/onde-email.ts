@@ -3,7 +3,7 @@
 // Mise en page pour les messageries : tableaux, 600 px, styles en ligne, texte lisible sans images, version texte brut.
 import { invitesEvenement, type FicheInvite, type InviteAffiche } from "./invites.ts";
 import { lienHttps, numerosAffiches } from "./onde-numerotation.ts";
-import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement, plageDatesOnde, minuitParis } from "./onde-gabarit.ts";
+import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement, plageDatesOnde, minuitParis, positionImage, GALERIE_PAR_LIGNE } from "./onde-gabarit.ts";
 
 export const SITE = "https://www.les-podcasteur-euses-du-sud.fr";
 export const ONDE_EXPEDITEUR = "L'Onde du Sud <onde@les-podcasteur-euses-du-sud.fr>";
@@ -80,6 +80,11 @@ export type BlocEmail = {
   plus_loin_lien?: string;
   /** « Photo ou galerie » : légende du bloc (crédits photo). */
   legende?: string;
+  /** Bloc « texte » : image facultative à côté du texte (fichier du numéro), texte alternatif, crédit, position. */
+  image?: string;
+  image_alt?: string;
+  image_credit?: string;
+  image_position?: string;
   /** « Podcasts du réseau » : fiches de l'annuaire, texte court et lien « Réécouter ». */
   podcasts?: PodcastReseauEmail[];
 };
@@ -285,6 +290,28 @@ const legendeHtml = (t: string) =>
 /** Version réduite d'une image (jamais l'originale) : adresse préparée par le serveur pour un brouillon, sinon le stockage. */
 const img = (ctx: ContexteEmail, url: string | null | undefined, largeur: number, hauteur?: number): string | null =>
   (url && ctx.images?.[url]) || imageLegere(url, largeur, hauteur);
+
+/**
+ * Image à côté du texte : deux colonnes (image de 220 px, texte dans l'autre). L'image est toujours la première cellule,
+ * la table se lit de droite à gauche pour la placer à droite : sur téléphone, les cellules s'empilent, image au-dessus.
+ */
+const texteImage = (src: string, alt: string, credit: string, href: string, gauche: boolean, contenu: string) =>
+  `${espace(12)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="${gauche ? "ltr" : "rtl"}" style="border-collapse:collapse;"><tr>
+<td class="pile" dir="ltr" width="220" valign="top" style="width:220px;"><a href="${esc(href)}"><img class="pleine" src="${esc(src)}" width="220" alt="${esc(alt)}" style="display:block;width:100%;max-width:220px;height:auto;box-sizing:border-box;border:2px solid ${C.encre};"></a>${legendeHtml(credit)}</td>
+<td class="pile pile-texte" dir="ltr" valign="top" style="padding-${gauche ? "left" : "right"}:18px;">${contenu}</td>
+</tr></table>`;
+
+/** Galerie de 2 photos ou plus : vignettes carrées de 176 px, trois par ligne, chacune ouvre le bloc sur le site. */
+const rangeeVignettes = (cases: { src: string; alt: string }[], href: string) => {
+  const lignes: { src: string; alt: string }[][] = [];
+  for (let i = 0; i < cases.length; i += GALERIE_PAR_LIGNE) lignes.push(cases.slice(i, i + GALERIE_PAR_LIGNE));
+  const marge = ["0 6px 8px 0", "0 3px 8px 3px", "0 0 8px 6px"];
+  return `${espace(12)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${lignes
+    .map((l) => `<tr>${l
+      .map((c, k) => `<td width="33%" valign="top" style="width:33.33%;padding:${marge[k]};"><a href="${esc(href)}"><img src="${esc(c.src)}" width="176" height="176" alt="${esc(c.alt)}" style="display:block;width:100%;max-width:176px;height:auto;box-sizing:border-box;border:2px solid ${C.encre};"></a></td>`)
+      .join("")}${"<td width=\"33%\"></td>".repeat(GALERIE_PAR_LIGNE - l.length)}</tr>`)
+    .join("")}</table>`;
+};
 
 /** Pastille de couleur à la place d'une image absente (lisible sans images). */
 const pastille = (cote: number, contenu: string) =>
@@ -528,20 +555,34 @@ const rendreBloc = (b: BlocEmail, i: number, n: NumeroEmail, ctx: ContexteEmail,
 </td></tr>`;
     }).join("")}</table>`);
   } else if (b.type === "images") {
-    // Galerie : la première photo en pleine largeur, la légende du bloc, « Voir les X photos → »
+    // Une photo : en pleine largeur, la légende du bloc, « Voir la photo sur le site → ».
+    // Deux photos ou plus : toutes en vignettes carrées, trois par ligne, la légende sous la rangée.
     const images = (b.images || []).filter((x) => x.url);
     if (!images.length) return null;
     const propre = texteSimple(b.resume);
     if (propre) corps.push(paragraphe(couper(propre, 300)));
+    const legende = texteSimple(b.legende);
+    if (images.length >= 2) {
+      const cases = images
+        .map((x) => ({ src: img(ctx, x.url, 176, 176), alt: texteSimple(x.alt) }))
+        .filter((c): c is { src: string; alt: string } => !!c.src);
+      if (cases.length) corps.push(rangeeVignettes(cases, ancre));
+      else if (!propre) corps.push(paragraphe(resume));
+      corps.push(legendeHtml(legende));
+      texte.push(resume);
+      if (legende) texte.push(legende);
+      texte.push(`Voir les ${images.length} photos : ${ancre}`);
+      const rangee = corps.filter(Boolean).join("");
+      return rangee ? { html: `${tete}${rangee}`, texte: texte.filter(Boolean).join("\n"), panneau } : null;
+    }
     const src = img(ctx, images[0].url, 560);
     const alt = texteSimple(images[0].alt);
-    const legende = texteSimple(b.legende);
     if (src) corps.push(`${espace(12)}<a href="${esc(ancre)}"><img src="${esc(src)}" width="544" alt="${esc(alt)}" style="display:block;width:100%;max-width:544px;height:auto;border:0;"></a>`);
     else if (!propre) corps.push(paragraphe(resume));
     corps.push(legendeHtml(legende));
     texte.push(resume);
     if (legende) texte.push(legende);
-    const voir = images.length > 1 ? `Voir les ${images.length} photos` : "Voir la photo sur le site";
+    const voir = "Voir la photo sur le site";
     corps.push(lienFleche(ancre, voir));
     texte.push(`${voir} : ${ancre}`);
   } else if (b.type === "ce_qui_bouge") {
@@ -579,10 +620,19 @@ const rendreBloc = (b: BlocEmail, i: number, n: NumeroEmail, ctx: ContexteEmail,
     corps.push(lienFleche(ancre, "Écouter l'extrait"));
     texte.push(`Écouter l'extrait : ${ancre}`);
   } else {
-    if (!resume) return null;
-    corps.push(paragraphe(resume));
-    texte.push(resume);
-    if (aSuite) suite();
+    // Bloc « texte » : image facultative à côté du résumé (version réduite ; rien de plus dans la version texte)
+    const src = b.type === "texte" ? img(ctx, b.image, 220) : null;
+    if (!resume && !src) return null;
+    if (src) {
+      const colonne: string[] = [];
+      if (resume) { colonne.push(paragraphe(resume)); texte.push(resume); }
+      if (aSuite) { colonne.push(lienFleche(ancre, "Lire la suite")); texte.push(`Lire la suite : ${ancre}`); }
+      corps.push(texteImage(src, texteSimple(b.image_alt), texteSimple(b.image_credit), ancre, positionImage(b.image_position) === "gauche", colonne.join("")));
+    } else {
+      corps.push(paragraphe(resume));
+      texte.push(resume);
+      if (aSuite) suite();
+    }
   }
   // Panneau « Vie de l'asso » : le bouton du bloc suivant y est rangé, en noir
   if (panneau) {
@@ -671,6 +721,9 @@ ${boutonsPied.map(([h, l, f, t]) => bouton(h, l, f, t)).join(espace(10))}
     .cadre { width:100% !important; }
     .marge { padding-left:18px !important; padding-right:18px !important; }
     .grand { font-size:40px !important; line-height:38px !important; }
+    .pile { display:block !important; width:100% !important; }
+    .pile-texte { padding:12px 0 0 0 !important; }
+    .pleine { max-width:100% !important; }
   }
 </style>
 </head>

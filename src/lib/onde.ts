@@ -7,11 +7,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Episode } from "@/lib/episodes";
 import { SITE_NAME, SITE_URL, descriptionSeo } from "@/lib/seo";
 import { lienHttps, numerosAffiches } from "../../supabase/functions/_shared/onde-numerotation";
-import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement } from "../../supabase/functions/_shared/onde-gabarit";
+import { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement, positionImage, GALERIE_PAR_LIGNE } from "../../supabase/functions/_shared/onde-gabarit";
 
 export { lienHttps, numerosAffiches };
 /** Règles du gabarit partagées avec l'e-mail (panneau « Vie de l'asso », cartes d'événement, images légères). */
-export { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement };
+export { boutonVieAsso, estBoutonVieAsso, estRendezVousPds, estVieAsso, imageLegere, villeEvenement, positionImage, GALERIE_PAR_LIGNE };
 
 export const NOM_ONDE = "L'Onde du Sud";
 /** Nom complet de la lettre (H1 des archives, données structurées). */
@@ -24,7 +24,14 @@ export type Chiffre = { valeur: string; libelle: string };
 
 /** « resume » : résumé facultatif repris dans l'e-mail (sinon, le début du texte du bloc). */
 type Base = { id: string; rubrique?: string; resume?: string };
-export type BlocTexte = Base & { type: "texte"; titre?: string; texte?: string };
+/**
+ * Image facultative à côté du texte : « image » (fichier envoyé depuis l'éditeur), « image_alt » (requis à la publication),
+ * « image_credit », « image_position » (à droite par défaut).
+ */
+export type BlocTexte = Base & {
+  type: "texte"; titre?: string; texte?: string;
+  image?: string; image_alt?: string; image_credit?: string; image_position?: "gauche" | "droite";
+};
 /** « legende » : légende facultative du bloc (crédits photo), affichée sous la galerie. */
 export type BlocImages = Base & { type: "images"; images: ImageOnde[]; legende?: string };
 export type BlocAudio = Base & { type: "audio"; url?: string; titre?: string; podcast?: string; createur?: string; lien?: string };
@@ -112,6 +119,8 @@ export const LIMITES_ONDE = {
   plusLoin: 120,
   /** Légende d'une galerie (crédits photo). */
   legende: 200,
+  /** Crédit de l'image à côté d'un texte. */
+  creditImage: 200,
   /** « Podcasts du réseau » : de 1 à 6 fiches, texte court par fiche, texte d'introduction. */
   reseauMax: 6,
   reseauTexte: 200,
@@ -359,6 +368,12 @@ export const manquesPublication = (n: Pick<NumeroOnde, "titre" | "chapeau" | "co
     const q = `Bloc ${numeroRubrique(i)} (${libelleType(b.type)})`;
     if (!(b.rubrique || "").trim()) m.push(`${q} : l'étiquette de rubrique.`);
     if (b.type === "texte" && !(b.texte || "").trim()) m.push(`${q} : le texte.`);
+    if (b.type === "texte" && b.image) {
+      if (!cheminFichier(b.image) || /\.mp3$/.test(b.image)) m.push(`${q} : l'image doit être envoyée depuis l'éditeur.`);
+      if (!(b.image_alt || "").trim()) m.push(`${q} : le texte alternatif de l'image.`);
+      if ((b.image_alt || "").length > LIMITES_ONDE.alt) m.push(`${q} : le texte alternatif de l'image est trop long (${LIMITES_ONDE.alt} caractères au maximum).`);
+      if ((b.image_credit || "").length > LIMITES_ONDE.creditImage) m.push(`${q} : le crédit de l'image est trop long (${LIMITES_ONDE.creditImage} caractères au maximum).`);
+    }
     if (b.type === "images") {
       if (!b.images.length) m.push(`${q} : au moins une photo.`);
       if (b.images.length > LIMITES_ONDE.imagesMax) m.push(`${q} : 6 photos au maximum.`);
@@ -492,6 +507,7 @@ export const fichiersNumero = (n: Pick<NumeroOnde, "couverture_url" | "audio_url
   if (n.audio_url) out.push(n.audio_url);
   for (const b of n.blocs) {
     if (b.type === "images") b.images.forEach((i) => i.url && out.push(i.url));
+    if (b.type === "texte" && b.image) out.push(b.image);
     if ((b.type === "audio" || b.type === "podcast" || b.type === "depot") && b.url) out.push(b.url);
     if (b.type === "depot" && b.photo?.url) out.push(b.photo.url);
   }

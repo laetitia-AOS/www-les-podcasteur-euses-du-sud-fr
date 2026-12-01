@@ -6,7 +6,7 @@ import {
   ONDE_COPIE, ONDE_EXPEDITEUR, ONDE_REPONSE, SITE, emailDeposant, emailNumero, nomDeposant, objetNumero,
   type ContexteEmail, type MembreEmail, type ModeEmail, type NumeroEmail,
 } from "../_shared/onde-email.ts";
-import { LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL, estPhotoOnde } from "../_shared/onde-gabarit.ts";
+import { COTE_VIGNETTE_EMAIL, LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL, estPhotoOnde } from "../_shared/onde-gabarit.ts";
 import { resendConfigure, resendEnvoyer, resendLot, type MessageResend } from "../_shared/resend.ts";
 
 const corsHeaders = {
@@ -92,15 +92,19 @@ async function contexte(n: NumeroEmail, equipe?: Client): Promise<ContexteEmail>
  * Jamais utilisé pour un envoi réel (un numéro envoyé est publié).
  */
 async function imagesBrouillon(admin: Client, n: NumeroEmail): Promise<Record<string, string>> {
-  const urls = [...new Set([n.couverture_url, ...n.blocs.flatMap((b) => (b.images || []).map((i) => i.url))])].filter(estPhotoOnde);
+  const urls = [...new Set([n.couverture_url, ...n.blocs.flatMap((b) => [b.image, ...(b.images || []).map((i) => i.url)])])].filter(estPhotoOnde);
+  // Galerie de 2 photos ou plus : vignettes carrées, recadrées au centre
+  const carrees = new Set(n.blocs.filter((b) => b.type === "images" && (b.images || []).length >= 2).flatMap((b) => (b.images || []).map((i) => i.url)));
   const table: Record<string, string> = {};
   await Promise.all(urls.map(async (u) => {
     const chemin = /\/onde-media\/((?:depots\/)?[0-9a-f-]{36}\/[A-Za-z0-9_-]+\.(?:jpg|png|webp))$/.exec(u)?.[1];
     if (!chemin) return;
     const cle = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!cle) throw new Error("Stockage indisponible");
-    for (const [largeur, qualite] of [[LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL], [896, 50], [672, 40], [448, 35], [280, 30]]) {
-      const r = await fetch(`${url}/storage/v1/render/image/authenticated/onde/${chemin}?width=${largeur}&quality=${qualite}`, { headers: { Authorization: `Bearer ${cle}`, apikey: cle } });
+    const carre = carrees.has(u);
+    const essais = carre ? [[COTE_VIGNETTE_EMAIL, 60], [280, 45], [200, 35]] : [[LARGEUR_PHOTO_EMAIL, QUALITE_PHOTO_EMAIL], [896, 50], [672, 40], [448, 35], [280, 30]];
+    for (const [largeur, qualite] of essais) {
+      const r = await fetch(`${url}/storage/v1/render/image/authenticated/onde/${chemin}?width=${largeur}${carre ? `&height=${largeur}&resize=cover` : ""}&quality=${qualite}`, { headers: { Authorization: `Bearer ${cle}`, apikey: cle } });
       if (!r.ok) { await r.body?.cancel(); throw new Error("Image indisponible"); }
       const mime = (r.headers.get("Content-Type") || "").split(";")[0];
       if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) { await r.body?.cancel(); throw new Error("Image invalide"); }

@@ -11,8 +11,8 @@ import { ImpressionCtx, QrEcoute, QrLien, SonCtx, useImpression } from "@/compon
 import { ANCRE_ECOUTER, ancreBloc } from "@/lib/ondePied";
 import { container, btnPrimary, linkUnderline } from "@/lib/pds";
 import {
-  NOM_ONDE, boutonVieAsso, estBoutonVieAsso, estVieAsso, lienHttps, lienSur, moisAnnee, numeroRubrique, numerosAffiches,
-  type Bloc, type BlocBouton, type BlocCeQuiBouge, type BlocImages, type Chiffre, type NumeroOnde,
+  NOM_ONDE, boutonVieAsso, estBoutonVieAsso, estVieAsso, lienHttps, lienSur, moisAnnee, numeroRubrique, numerosAffiches, positionImage,
+  type Bloc, type BlocBouton, type BlocCeQuiBouge, type BlocImages, type BlocTexte, type Chiffre, type NumeroOnde,
 } from "@/lib/onde";
 
 const identite: Resoudre = (u) => u;
@@ -36,25 +36,49 @@ const Chiffres = ({ chiffres }: { chiffres: Chiffre[] }) => {
   );
 };
 
-/** Galerie : la grande photo, puis les vignettes, et la légende du bloc dessous. */
+/** Galerie : une photo en grand ; deux photos ou plus en rangée de vignettes carrées (3 par ligne, 2 sur téléphone) ; légende du bloc dessous. */
 const Galerie = ({ b, resoudre }: { b: BlocImages; resoudre: Resoudre }) => {
   const imgs = b.images.filter((i) => i.url);
   if (!imgs.length) return null;
-  const [grande, ...vignettes] = imgs;
   return (
     <figure className="space-y-3">
-      <img src={resoudre(grande.url)} alt={grande.alt || ""} loading="lazy" className="block w-full h-auto max-h-[720px] object-cover border-2 border-encre" />
-      {vignettes.length > 0 && (
-        <ul className={`grid gap-3 ${vignettes.length === 1 ? "grid-cols-1 sm:grid-cols-2" : vignettes.length === 2 || vignettes.length === 4 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
-          {vignettes.map((img, i) => (
+      {imgs.length === 1 ? (
+        <img src={resoudre(imgs[0].url)} alt={imgs[0].alt || ""} loading="lazy" className="block w-full h-auto max-h-[720px] object-cover border-2 border-encre" />
+      ) : (
+        <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {imgs.map((img, i) => (
             <li key={`${img.url}-${i}`}>
-              <img src={resoudre(img.url)} alt={img.alt || ""} loading="lazy" className="block w-full aspect-[4/3] object-cover border-2 border-encre" />
+              <img src={resoudre(img.url)} alt={img.alt || ""} loading="lazy" className="block w-full aspect-square object-cover border-2 border-encre" />
             </li>
           ))}
         </ul>
       )}
       {(b.legende || "").trim() && <figcaption className="font-mono text-[12px] sm:text-[13px] text-muted-foreground">{b.legende}</figcaption>}
     </figure>
+  );
+};
+
+/**
+ * Bloc « texte » : avec une image, deux colonnes sur ordinateur (image sur 40 % de la largeur, à gauche ou à droite, cadre encre,
+ * crédit en petit mono dessous) ; sur téléphone, l'image passe au-dessus du texte, en pleine largeur.
+ */
+const VueTexte = ({ b, resoudre }: { b: BlocTexte; resoudre: Resoudre }) => {
+  const corps = (
+    <>
+      {b.titre && <h2 className={`${titreBloc} mb-5`}>{b.titre}</h2>}
+      {b.texte && <TexteRiche texte={b.texte} className={texteBloc} />}
+    </>
+  );
+  if (!b.image) return corps;
+  const droite = positionImage(b.image_position) === "droite";
+  return (
+    <div className="grid gap-6 md:gap-10 md:grid-cols-5 items-start">
+      <figure className={`md:col-span-2 break-inside-avoid ${droite ? "md:order-2" : ""}`}>
+        <img src={resoudre(b.image)} alt={b.image_alt || ""} loading="lazy" className="block w-full h-auto border-2 border-encre" />
+        {(b.image_credit || "").trim() && <figcaption className="mt-2 font-mono text-[11px] sm:text-[12px] text-muted-foreground">{b.image_credit}</figcaption>}
+      </figure>
+      <div className="md:col-span-3 min-w-0">{corps}</div>
+    </div>
   );
 };
 
@@ -101,12 +125,7 @@ const ContenuBloc = ({ b, n, resoudre }: { b: Bloc; n: NumeroOnde; resoudre: Res
   const impression = useImpression();
   switch (b.type) {
     case "texte":
-      return (
-        <>
-          {b.titre && <h2 className={`${titreBloc} mb-5`}>{b.titre}</h2>}
-          {b.texte && <TexteRiche texte={b.texte} className={texteBloc} />}
-        </>
-      );
+      return <VueTexte b={b} resoudre={resoudre} />;
     case "images":
       return <Galerie b={b} resoudre={resoudre} />;
     case "audio": {
