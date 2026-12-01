@@ -266,7 +266,7 @@ describe("gabarit « magazine » de l'e-mail", () => {
     const sources = [...e.html.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
     expect(sources.length).toBeGreaterThanOrEqual(4);
     for (const src of sources) {
-      expect(src).toMatch(/\/logo-pds-email\.png$|\/storage\/v1\/render\/image\/public\/.+width=\d+|\/onde-media\/.+\?l=1120$/);
+      expect(src).toMatch(/\/logo-pds-email\.png$|\/storage\/v1\/render\/image\/public\/.+width=\d+|\/onde-media\/.+\?l=1120(&amp;c=1)?$/);
     }
     expect(e.html).toContain(`${MEDIA}/couverture.jpg?l=1120`);
     expect(e.html).toContain("/storage/v1/render/image/public/podcast-thumbnails/pochette.jpg?width=240&amp;height=240&amp;resize=cover&amp;quality=70");
@@ -297,13 +297,57 @@ describe("gabarit « magazine » de l'e-mail", () => {
     expect(e.html).toContain("Speed meeting puis trois podcasts d'ici.");
   });
 
-  it("galerie : première photo, légende sans HTML interprété et « Voir les 3 photos → » vers le bloc", () => {
-    expect(e.html).toContain(`${MEDIA}/a.jpg?l=1120`);
-    expect(e.html).not.toContain(`${MEDIA}/b.jpg`);
+  it("galerie de 3 photos : rangée de vignettes carrées, légende sans HTML interprété, pas de « Voir les 3 photos »", () => {
+    for (const f of ["a", "b", "c"]) {
+      expect(e.html).toMatch(new RegExp(`<img src="[^"]+/${f}\\.jpg\\?l=1120&amp;c=1" width="176" height="176"`));
+    }
     expect(e.html).toContain('alt="La salle pendant l\'écoute"');
+    expect(e.html).toContain('alt="Les micros"');
     expect(e.html).toContain("Photos : &lt;b&gt;Camille&lt;/b&gt; Durand");
-    expect(e.html).toContain("Voir les 3 photos&nbsp;&rarr;");
-    expect(e.texte).toContain("Voir les 3 photos : https://www.les-podcasteur-euses-du-sud.fr/onde/n1-decembre-2026?utm_source=onde-du-sud&utm_medium=email&utm_campaign=n1#b02");
+    expect(e.html).not.toMatch(/Voir les \d+ photos/);
+    expect(e.html).not.toContain("Voir la photo sur le site");
+    expect(e.texte).not.toMatch(/Voir les \d+ photos/);
+    expect(e.texte).toContain("Voir les photos sur le site : https://www.les-podcasteur-euses-du-sud.fr/onde/n1-decembre-2026?utm_source=onde-du-sud&utm_medium=email&utm_campaign=n1#b02");
+  });
+
+  it("galerie d'une seule photo : grande image inchangée et « Voir la photo sur le site → »", () => {
+    const une = emailNumero({ ...numero, blocs: [{ id: "g", type: "images", rubrique: "En images", legende: "Photo : Camille", images: [{ url: `${MEDIA}/a.jpg`, alt: "La salle" }] }] }, c, { type: "abonne", lienDesinscription: lien });
+    expect(une.html).toMatch(/<img src="[^"]+\/a\.jpg\?l=1120" width="544" alt="La salle"/);
+    expect(une.html).not.toContain("c=1");
+    expect(une.html).not.toContain('width="176"');
+    expect(une.html).toContain("Voir la photo sur le site&nbsp;&rarr;");
+    expect(une.texte).toContain("Voir la photo sur le site : ");
+  });
+
+  describe("bloc texte avec image à côté", () => {
+    const bloc = { id: "t", type: "texte", rubrique: "Portrait", titre: "Une voix", texte: "Un texte court." };
+    const image = { image: `${MEDIA}/portrait.jpg`, image_alt: 'Camille "au" micro', image_credit: "Photo : <i>Alex</i>" };
+    const rendu = (b: object) => emailNumero({ ...numero, couverture_url: null, blocs: [b as NumeroEmail["blocs"][number]] }, c, { type: "abonne", lienDesinscription: lien });
+    const tableau = /<table[^>]*dir="(ltr|rtl)"[^>]*><tr>\s*<td class="pile" dir="ltr" width="220"[^>]*><a href="[^"]+#b01"><img class="pleine" src="[^"]+\/portrait\.jpg\?l=1120" width="220" alt="Camille &quot;au&quot; micro"/;
+
+    it("à droite par défaut : image en première cellule, table lue de droite à gauche, crédit sans HTML interprété", () => {
+      const r = rendu({ ...bloc, ...image });
+      expect(tableau.exec(r.html)?.[1]).toBe("rtl");
+      expect(r.html).toContain("padding-right:18px;");
+      expect(r.html).toContain("Photo : &lt;i&gt;Alex&lt;/i&gt;");
+      expect(r.html).toContain("Un texte court.");
+      expect(rendu({ ...bloc, ...image, image_position: "droite" }).html).toMatch(/dir="rtl"/);
+      expect(rendu({ ...bloc, ...image, image_position: "ailleurs" }).html).toMatch(/dir="rtl"/);
+    });
+    it("à gauche : table lue de gauche à droite, texte décalé à gauche", () => {
+      const r = rendu({ ...bloc, ...image, image_position: "gauche" });
+      expect(tableau.exec(r.html)?.[1]).toBe("ltr");
+      expect(r.html).toContain("padding-left:18px;");
+      expect(r.texte).toContain("Un texte court.");
+    });
+    it("sans image, ou avec une image qui ne vient pas de l'éditeur : texte seul, aucune colonne", () => {
+      for (const b of [bloc, { ...bloc, ...image, image: "https://ailleurs.invalid/portrait.jpg" }]) {
+        const r = rendu(b);
+        expect(r.html).not.toContain('width="220"');
+        expect(r.html).not.toContain("portrait.jpg");
+        expect(r.html).toContain("Un texte court.");
+      }
+    });
   });
 
   it("« À l'écoute » : pochette de 120 px, nom et créateur·ice, « Écouter … → »", () => {

@@ -81,6 +81,16 @@ describe("L'Onde du Sud", () => {
     expect(manquesPublication({ ...base, titre: "" })).toContain("Le titre du numéro.");
   });
 
+  it("publication : l'image à côté du texte vient de l'éditeur et porte un texte alternatif", () => {
+    const bloc = (plus: object) => ({ ...nouveauBloc("texte"), rubrique: "Portrait", texte: "Bonjour", ...plus }) as NumeroOnde["blocs"][number];
+    const image = base.couverture_url!;
+    expect(manquesPublication({ ...base, blocs: [bloc({})] })).toEqual([]);
+    expect(manquesPublication({ ...base, blocs: [bloc({ image, image_alt: "Une salle rouge", image_position: "gauche" })] })).toEqual([]);
+    expect(manquesPublication({ ...base, blocs: [bloc({ image })] }).join()).toMatch(/texte alternatif de l'image/);
+    expect(manquesPublication({ ...base, blocs: [bloc({ image: "https://ailleurs.invalid/photo.jpg", image_alt: "Une salle" })] }).join()).toMatch(/envoyée depuis l'éditeur/);
+    expect(manquesPublication({ ...base, blocs: [bloc({ image, image_alt: "a".repeat(251) })] }).join()).toMatch(/trop long/);
+  });
+
   it("publication : chaque photo d'une galerie a son texte alternatif, de 1 à 6 photos", () => {
     const img = { url: base.couverture_url!, alt: "Une salle rouge" };
     const bloc = (images: { url: string; alt: string }[]) => ({ ...nouveauBloc("images"), rubrique: "En images", images }) as NumeroOnde["blocs"][number];

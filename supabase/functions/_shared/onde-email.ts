@@ -571,7 +571,7 @@ const rendreBloc = (b: BlocEmail, i: number, n: NumeroEmail, ctx: ContexteEmail,
       corps.push(legendeHtml(legende));
       texte.push(resume);
       if (legende) texte.push(legende);
-      texte.push(`Voir les ${images.length} photos : ${ancre}`);
+      texte.push(`Voir les photos sur le site : ${ancre}`);
       const rangee = corps.filter(Boolean).join("");
       return rangee ? { html: `${tete}${rangee}`, texte: texte.filter(Boolean).join("\n"), panneau } : null;
     }

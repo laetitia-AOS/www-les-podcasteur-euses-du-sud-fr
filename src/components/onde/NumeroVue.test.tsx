@@ -102,3 +102,47 @@ describe("NumeroVue — format d'un atelier", () => {
     expect(container.textContent).not.toContain("LE FORMAT DE LA SOIRÉE");
   });
 });
+describe("NumeroVue — image à côté du texte", () => {
+  const MEDIA = "https://abcd.supabase.co/functions/v1/onde-media/22222222-2222-2222-2222-222222222222";
+  const vue = (plus: object) => render(<MemoryRouter><NumeroVue n={{ ...numero, blocs: [{ id: "texte", type: "texte", rubrique: "Portrait", titre: "Une voix", texte: "Un texte court.", ...plus }] }} /></MemoryRouter>).container;
+  const image = { image: `${MEDIA}/portrait.jpg`, image_alt: "Camille au micro", image_credit: "Photo : Alex" };
+  it("à droite par défaut : image après le texte sur ordinateur, crédit dessous", () => {
+    const figure = vue(image).querySelector("figure");
+    expect(figure?.className).toContain("md:order-2");
+    expect(figure?.querySelector("img")?.getAttribute("alt")).toBe("Camille au micro");
+    expect(figure?.querySelector("img")?.getAttribute("src")).toContain("portrait.jpg");
+    expect(figure?.querySelector("figcaption")?.textContent).toBe("Photo : Alex");
+  });
+  it("à gauche : image avant le texte", () => {
+    const c = vue({ ...image, image_position: "gauche" });
+    expect(c.querySelector("figure")?.className).not.toContain("md:order-2");
+    expect(c.textContent).toContain("Un texte court.");
+  });
+  it("sans image : texte seul", () => {
+    const c = vue({});
+    expect(c.querySelector("figure")).toBeNull();
+    expect(c.querySelector('img[src*="onde-media"]')).toBeNull();
+    expect(c.textContent).toContain("Un texte court.");
+  });
+});
+
+describe("NumeroVue — galerie", () => {
+  const MEDIA = "https://abcd.supabase.co/functions/v1/onde-media/22222222-2222-2222-2222-222222222222";
+  const vue = (noms: string[]) => render(<MemoryRouter><NumeroVue n={{ ...numero, blocs: [{ id: "galerie", type: "images", rubrique: "En images", legende: "Photos : Alex", images: noms.map((x) => ({ url: `${MEDIA}/${x}.jpg`, alt: `Photo ${x}` })) }] }} /></MemoryRouter>).container;
+  it("une photo : en grand, sans rangée", () => {
+    const c = vue(["a"]);
+    expect(c.querySelector("figure ul")).toBeNull();
+    expect(c.querySelectorAll("figure img")).toHaveLength(1);
+    expect(c.querySelector("figure img")?.className).not.toContain("aspect-square");
+    expect(c.querySelector("figcaption")?.textContent).toBe("Photos : Alex");
+  });
+  it("trois photos : rangée de vignettes carrées, légende dessous", () => {
+    const c = vue(["a", "b", "c"]);
+    const vignettes = c.querySelectorAll("figure ul li img");
+    expect(vignettes).toHaveLength(3);
+    vignettes.forEach((v) => expect(v.className).toContain("aspect-square"));
+    expect(vignettes[2].getAttribute("alt")).toBe("Photo c");
+    expect(c.textContent).not.toMatch(/Voir les \d+ photos/);
+    expect(c.querySelector("figcaption")?.textContent).toBe("Photos : Alex");
+  });
+});

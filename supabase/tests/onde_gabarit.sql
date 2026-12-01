@@ -5,6 +5,8 @@ DECLARE
  nid uuid; b jsonb; r jsonb; ok boolean;
  p text := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
  reseau jsonb;
+ img text := 'https://abcd.supabase.co/functions/v1/onde-media/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/photo.jpg';
+ txt jsonb := jsonb_build_object('type','texte','rubrique','Portrait','texte','Bonjour');
 BEGIN
  reseau := jsonb_build_object('id','reseau','type','podcasts_reseau','rubrique','Réseau','titre','Le <b>réseau</b>',
   'podcasts',jsonb_build_array(jsonb_build_object('podcast_id',upper(p),'texte','Une <b>voix</b>','lien','https://exemple.invalid/replay','nom','champ inconnu'),jsonb_build_object('podcast_id',p)));
@@ -51,6 +53,31 @@ BEGIN
  BEGIN PERFORM public.onde_bloc_propre(reseau||jsonb_build_object('podcasts','[]'::jsonb),true,1);
  EXCEPTION WHEN SQLSTATE 'P0001' THEN ok:=true; END;
  IF NOT ok THEN RAISE EXCEPTION 'ECHEC publication sans podcast'; END IF;
+ -- Image à côté du texte : fichier de l'éditeur seulement, alt requis à la publication, position gauche ou droite
+ r:=public.onde_bloc_propre(txt||jsonb_build_object('image',img,'image_alt','Une <b>salle</b>','image_credit','Photo : Alex','image_position','gauche'),true,1);
+ IF r->>'image'<>img OR r->>'image_alt'<>'Une salle' OR r->>'image_credit'<>'Photo : Alex' OR r->>'image_position'<>'gauche' THEN RAISE EXCEPTION 'ECHEC image du texte'; END IF;
+ r:=public.onde_bloc_propre(txt||jsonb_build_object('image',img),false,1);
+ IF r->>'image'<>img OR r->>'image_position'<>'droite' THEN RAISE EXCEPTION 'ECHEC brouillon sans alt ou position par défaut'; END IF;
+ r:=public.onde_bloc_propre(txt||jsonb_build_object('image_alt','Sans image','image_position','gauche'),true,1);
+ IF r ? 'image' OR r ? 'image_alt' OR r ? 'image_position' THEN RAISE EXCEPTION 'ECHEC champs image sans image'; END IF;
+ FOREACH b IN ARRAY ARRAY[
+  jsonb_build_object('image','https://ailleurs.invalid/photo.jpg'),
+  jsonb_build_object('image','https://abcd.supabase.co/storage/v1/object/public/podcast-thumbnails/photo.jpg'),
+  jsonb_build_object('image','http://abcd.supabase.co/functions/v1/onde-media/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/photo.jpg'),
+  jsonb_build_object('image',replace(img,'.jpg','.mp3')),
+  jsonb_build_object('image',img,'image_position','centre'),
+  jsonb_build_object('image',img,'image_alt',repeat('a',251)),
+  jsonb_build_object('image',img,'image_credit',repeat('a',201))
+ ] LOOP
+  ok:=false;
+  BEGIN PERFORM public.onde_bloc_propre(txt||b,false,1);
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN ok:=true; END;
+  IF NOT ok THEN RAISE EXCEPTION 'ECHEC image du texte acceptée : %', b; END IF;
+ END LOOP;
+ ok:=false;
+ BEGIN PERFORM public.onde_bloc_propre(txt||jsonb_build_object('image',img),true,1);
+ EXCEPTION WHEN SQLSTATE 'P0001' THEN ok:=true; END;
+ IF NOT ok THEN RAISE EXCEPTION 'ECHEC publication sans texte alternatif'; END IF;
  IF has_table_privilege('anon','public.onde_numeros','INSERT') OR has_table_privilege('anon','public.onde_numeros','UPDATE')
  OR EXISTS(SELECT 1 FROM pg_policies WHERE tablename='onde_numeros' AND cmd IN ('INSERT','UPDATE','ALL') AND coalesce(with_check,qual) NOT ILIKE '%peut_editer_onde()%') THEN RAISE EXCEPTION 'ECHEC droits'; END IF;
  RAISE EXCEPTION 'ONDE_GABARIT_OK';
