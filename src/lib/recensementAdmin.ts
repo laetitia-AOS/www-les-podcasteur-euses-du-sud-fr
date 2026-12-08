@@ -167,7 +167,7 @@ export const envoyerLogoReseau = async (reseau: string, file: File | null): Prom
   const { error } = await supabase.functions.invoke("recensement-admin", { body });
   if (!error) return { ok: true };
   const corps = error instanceof FunctionsHttpError ? await error.context.json().catch(() => ({})) : {};
-  return { ok: false, erreur: corps?.error || "Le logo n'a pas pu être envoyé." };
+  return { ok: false, erreur: corps?.error || "Le logo n'a pas pu être envoyé. S'il s'agit d'un SVG, réexporte-le sans script ni lien externe, ou envoie un PNG." };
 };
 
 // ——— Exports ———
