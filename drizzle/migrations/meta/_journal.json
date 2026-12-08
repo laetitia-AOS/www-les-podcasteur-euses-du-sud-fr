@@ -484,6 +484,13 @@
       "when": 1796758899665,
       "tag": "0068_recensement_donnees",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796760218218,
+      "tag": "0069_recensement_droits_stricts",
+      "breakpoints": true
     }
   ]
 }
