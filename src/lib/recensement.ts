@@ -4,7 +4,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { CHAMP_PIEGE } from "../../supabase/functions/_shared/recensement";
-import { lireCompteurs } from "./recensementVitrine";
+import { lireCompteurs, type PodcastRecense, type ReseauPublic } from "./recensementVitrine";
 
 export * from "../../supabase/functions/_shared/recensement";
 export * from "./recensementVitrine";
@@ -72,7 +72,7 @@ export const useCompteurs = () =>
     staleTime: 30_000,
   });
 
-export type PodcastRecense = { nom_podcast: string; lien_ecoute: string; region: string };
+export type { PodcastRecense, ReseauPublic } from "./recensementVitrine";
 /** Fiches publiées : nom du podcast, lien d'écoute et région seulement. */
 export const usePodcastsRecenses = () =>
   useQuery({
@@ -85,7 +85,6 @@ export const usePodcastsRecenses = () =>
     staleTime: 60_000,
   });
 
-export type ReseauPublic = { nom: string; regions: string[]; ville: string | null; lien: string | null; role: "co_porteur" | "partenaire" | "signale"; logo: string | null };
 /** Réseaux signalés ou partenaires : jamais de contact. */
 export const useReseaux = () =>
   useQuery({

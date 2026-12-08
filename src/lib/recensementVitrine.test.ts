@@ -3,12 +3,27 @@ import { describe, expect, it } from "vitest";
 import { REGIONS, nettoyerReseau } from "../../supabase/functions/_shared/recensement";
 import {
   FAQ_RECENSEMENT, SEO_RECENSEMENT, PHRASE_APPEL, compteurVisible, corpsRobots, libelleRegions, lireSeuil, lignesTableau, lireCompteurs, maxCarte, niveauCarte, pageRobots,
-  regionsRepresentees, texteRegions, texteReponses,
+  regionsRepresentees, texteRegions, texteReponses, groupesPodcasts,
 } from "./recensementVitrine";
 import { CARTE_REGIONS } from "../components/recensement/carteFrance";
 
 const reseau = { nom: "Réseau fictif", regions: ["bretagne"], ville: "Rennes", lien: "https://exemple.test", relation: "connait" };
 const anime = { ...reseau, relation: "anime", contact_nom: "Camille Essai", contact_email: "Camille@Exemple.test", contact_telephone: "06 00 00 00 00" };
+
+describe("podcasts recensés : recherche par nom", () => {
+  const podcasts = [
+    { nom_podcast: "Échos fictifs", lien_ecoute: "https://exemple.test/echos", region: "bretagne" },
+    { nom_podcast: "Voix de test", lien_ecoute: "https://exemple.test/voix", region: "corse" },
+  ];
+  it("trouve un nom sans tenir compte des accents, de la casse et des espaces autour", () => {
+    expect(groupesPodcasts(podcasts, " ECHOS ").map((g) => g.liste)).toEqual([[podcasts[0]]]);
+  });
+  it("ne cherche ni dans les liens ni dans les régions et retrouve tout à l'effacement", () => {
+    expect(groupesPodcasts(podcasts, "bretagne")).toEqual([]);
+    expect(groupesPodcasts(podcasts, "exemple.test")).toEqual([]);
+    expect(groupesPodcasts(podcasts).flatMap((g) => g.liste)).toHaveLength(2);
+  });
+});
 
 describe("recensement : formulaire « Ajoute ton réseau »", () => {
   it("demande un nom, au moins une région connue et le lien avec le réseau", () => {

@@ -45,6 +45,17 @@ export const lireSeuil = (brut: unknown): number => {
 export const compteurVisible = (total: number, seuil: number = SEUIL_COMPTEUR_DEFAUT): boolean => total >= seuil;
 
 export type Compteurs = { total: number; regions: Record<string, number> };
+export type PodcastRecense = { nom_podcast: string; lien_ecoute: string; region: string };
+export type ReseauPublic = { nom: string; regions: string[]; ville: string | null; lien: string | null; role: "co_porteur" | "partenaire" | "signale"; logo: string | null };
+
+const nomRecherche = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr").trim();
+/** Même regroupement pour la page et le HTML sans JavaScript ; recherche uniquement sur le nom. */
+export const groupesPodcasts = (podcasts: PodcastRecense[], recherche = "") => {
+  const terme = nomRecherche(recherche);
+  return GROUPES_REGIONS.flatMap((g) => REGIONS.filter((r) => r.groupe === g.groupe))
+    .map((region) => ({ region, liste: podcasts.filter((p) => p.region === region.v && /^https?:\/\//i.test(p.lien_ecoute) && nomRecherche(p.nom_podcast).includes(terme)) }))
+    .filter((g) => g.liste.length > 0);
+};
 
 const entier = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
 
@@ -90,7 +101,7 @@ export const faqRecensementLd = () => ({
 });
 
 /** Contenu de la page pour un robot qui n'exécute pas le JavaScript. Sans compteurs (lecture impossible), les chiffres sont omis. */
-export const corpsRobots = (c: Compteurs | null, seuil: number = SEUIL_COMPTEUR_DEFAUT): string => {
+export const corpsRobots = (c: Compteurs | null, seuil: number = SEUIL_COMPTEUR_DEFAUT, podcasts: PodcastRecense[] = [], reseaux: ReseauPublic[] = []): string => {
   const chiffres = c && compteurVisible(c.total, seuil)
     ? `<p><strong>${esc(texteReponses(c.total))}</strong> · ${esc(texteRegions(regionsRepresentees(c)))}</p>`
     : `<p>${esc(PHRASE_APPEL)}</p>`;
@@ -108,8 +119,14 @@ ${chiffres}
 ${tableau}
 <h2>Pourquoi ce recensement</h2>
 ${POURQUOI_RECENSEMENT.map((p) => `<p>${esc(p)}</p>`).join("\n")}
+<h2>Les réseaux de podcasteurs en France</h2>
+<ul>${reseaux.map((r) => `<li>${r.lien && /^https?:\/\//i.test(r.lien) ? `<a href="${esc(r.lien)}">${esc(r.nom)}</a>` : esc(r.nom)} · ${esc(libelleRegions(r.regions))}</li>`).join("")}</ul>
+<p><a href="#rec-reseaux">Ajoute ton réseau</a></p>
+<h2>Les podcasts recensés</h2>
+${groupesPodcasts(podcasts).map(({ region, liste }) => `<details><summary>${esc(region.l)} · ${liste.length} podcast${liste.length > 1 ? "s" : ""}</summary><ul>${liste.map((p) => `<li><a href="${esc(p.lien_ecoute)}" rel="noopener nofollow">${esc(p.nom_podcast)}</a></li>`).join("")}</ul></details>`).join("\n")}
 <h2>Questions fréquentes</h2>
 ${FAQ_RECENSEMENT.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("\n")}
+<p><a href="${CHEMIN_QUESTIONNAIRE}">Je réponds</a></p>
 </main>`;
 };
 
@@ -117,7 +134,7 @@ ${FAQ_RECENSEMENT.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("\n"
  * Page /recensement écrite à la fabrication du site : l'en-tête de index.html avec le titre, la description,
  * l'image et les questions fréquentes de la page, et son contenu en clair dans la zone que l'application remplace à l'ouverture.
  */
-export const pageRobots = (indexHtml: string, c: Compteurs | null, seuil: number = SEUIL_COMPTEUR_DEFAUT): string => {
+export const pageRobots = (indexHtml: string, c: Compteurs | null, seuil: number = SEUIL_COMPTEUR_DEFAUT, podcasts: PodcastRecense[] = [], reseaux: ReseauPublic[] = []): string => {
   const { title, description, image, imageAlt } = SEO_RECENSEMENT;
   const url = `${SITE_RECENSEMENT}${CHEMIN_RECENSEMENT}`;
   const meta = (html: string, attr: string, cle: string, valeur: string) =>
@@ -130,5 +147,5 @@ export const pageRobots = (indexHtml: string, c: Compteurs | null, seuil: number
   ] as const) h = meta(h, attr, cle, valeur);
   const tete = `<link rel="canonical" href="${url}" />\n    <meta property="og:url" content="${url}" />\n    <script type="application/ld+json" data-seo-head="true">${JSON.stringify(faqRecensementLd()).replace(/</g, "\\u003c")}</script>\n  </head>`;
   h = h.replace("</head>", tete);
-  return h.replace(/<div id="root">\s*<\/div>/, `<div id="root">${corpsRobots(c, seuil)}</div>`);
+  return h.replace(/<div id="root">\s*<\/div>/, `<div id="root">${corpsRobots(c, seuil, podcasts, reseaux)}</div>`);
 };

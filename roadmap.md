@@ -194,3 +194,8 @@
 - [x] Lot 1 : données, règles d'accès, fonction serveur, questionnaire `/recensement/questionnaire`, tests
 - [ ] Lot 2 : page de présentation `/recensement`, carte, formulaire réseau — en attente de la demande de Laetitia
 - [ ] Lot 3 : administration — en attente de la demande de Laetitia
+
+## Recensement — ordre et liste compacte (8 décembre, soir)
+- [x] Réseaux avant podcasts, régions repliées avec décompte et recherche par nom
+- [x] Noms et liens présents sans clic, version HTML pour les moteurs actualisée
+- [x] 46 tests ciblés, contrôles ordinateur/360 px et HTML sans JavaScript — sans publication

@@ -11,7 +11,7 @@ import FormReseau from "@/components/recensement/FormReseau";
 import { btnListen, btnSecondary, container, h1Ligne, linkUnderline } from "@/lib/pds";
 import { PAGES, breadcrumbLd } from "@/lib/seo";
 import {
-  CHEMIN_QUESTIONNAIRE, FAQ_RECENSEMENT, GROUPES_REGIONS, PHRASE_APPEL, POURQUOI_RECENSEMENT, REGIONS, SEO_RECENSEMENT, SIGNATURE_RECENSEMENT,
+  CHEMIN_QUESTIONNAIRE, FAQ_RECENSEMENT, groupesPodcasts, PHRASE_APPEL, POURQUOI_RECENSEMENT, SEO_RECENSEMENT, SIGNATURE_RECENSEMENT,
   SOUS_TITRE_RECENSEMENT, TITRE_RECENSEMENT, compteurVisible, faqRecensementLd, libelleRegions, lienSur, logoSur, regionsRepresentees, relaisPropre, texteRegions,
   texteReponses, useCompteurs, usePodcastsRecenses, useReseaux, type ReseauPublic,
 } from "@/lib/recensement";
@@ -38,9 +38,10 @@ const NomReseau = ({ r }: { r: ReseauPublic }) => {
   return lien ? <a href={lien} target="_blank" rel="noopener noreferrer" className={linkUnderline}>{r.nom}</a> : <span className="font-bold">{r.nom}</span>;
 };
 
-/** /recensement : l'appel à répondre et la carte d'abord, puis le plaidoyer, les podcasts recensés, les réseaux et les questions fréquentes. */
+/** /recensement : l'appel à répondre et la carte d'abord, puis le plaidoyer, les réseaux, les podcasts recensés et les questions fréquentes. */
 const Recensement = () => {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const recherche = params.get("podcast") || "";
   const relais = relaisPropre(params.get("reseau"));
   const versQuestionnaire = `${CHEMIN_QUESTIONNAIRE}${relais ? `?reseau=${relais}` : ""}`;
   const { data: compteurs, isError: sansCompteurs } = useCompteurs();
@@ -71,9 +72,7 @@ const Recensement = () => {
   const porteurs = reseaux.filter((r) => r.role === "co_porteur");
   const partenaires = reseaux.filter((r) => r.role === "partenaire");
   const signales = reseaux.filter((r) => r.role === "signale");
-  const parRegion = GROUPES_REGIONS.flatMap((g) => REGIONS.filter((r) => r.groupe === g.groupe))
-    .map((r) => ({ region: r, liste: podcasts.filter((p) => p.region === r.v && lienSur(p.lien_ecoute)) }))
-    .filter((g) => g.liste.length > 0);
+  const parRegion = groupesPodcasts(podcasts, recherche);
 
   const jsonLd = [
     breadcrumbLd([{ name: "Accueil", path: "/" }, { name: TITRE_RECENSEMENT, path: PAGES.recensement }]),
@@ -139,35 +138,7 @@ const Recensement = () => {
           </div>
         </section>
 
-        {/* 3. Podcasts recensés */}
-        <section aria-labelledby="rec-podcasts" className={bande}>
-          <div className={container}>
-            <h2 id="rec-podcasts" className={h2}>Les podcasts recensés</h2>
-            {parRegion.length === 0 ? (
-              <p className="mt-6 text-[17px] max-w-[60ch]">Les premiers podcasts apparaissent ici dès que l'équipe a relu les fiches de celles et ceux qui ont choisi d'être visibles.</p>
-            ) : (
-              <div className="mt-8 grid gap-x-12 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
-                {parRegion.map(({ region, liste }) => (
-                  <div key={region.v}>
-                    <h3 className="font-mono text-sm uppercase tracking-wide pb-2 border-b border-encre">{region.l}</h3>
-                    <ul className="mt-2">
-                      {liste.map((p) => (
-                        <li key={`${p.nom_podcast}|${p.lien_ecoute}`} className="border-b border-filet">
-                          <a href={p.lien_ecoute} target="_blank" rel="noopener nofollow" className="flex min-h-[44px] items-center justify-between gap-3 py-2 font-bold hover:text-primary">
-                            <span>{p.nom_podcast}</span>
-                            <span className="font-mono text-[13px] font-normal shrink-0">Écouter<span aria-hidden>&nbsp;↗</span><span className="sr-only"> (nouvel onglet)</span></span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* 4. Réseaux */}
+        {/* 3. Réseaux */}
         <section aria-labelledby="rec-reseaux" className={`${bande} bg-surface border-y-2 border-encre`}>
           <div className={container}>
             <h2 id="rec-reseaux" className={`${h2} max-w-[18ch]`}>Les réseaux de podcasteurs en France</h2>
@@ -207,6 +178,42 @@ const Recensement = () => {
                 </div>
               )}
             </div>
+          </div>
+        </section>
+
+        {/* 4. Podcasts recensés */}
+        <section aria-labelledby="rec-podcasts" className={bande}>
+          <div className={container}>
+            <h2 id="rec-podcasts" className={h2}>Les podcasts recensés</h2>
+            <div className="mt-6 max-w-[560px]">
+              <label htmlFor="rec-recherche-podcast" className="block font-bold mb-2">Rechercher un podcast par nom</label>
+              <input id="rec-recherche-podcast" type="search" value={recherche}
+                onChange={(e) => { const valeur = e.target.value; setParams((avant) => { const suite = new URLSearchParams(avant); if (valeur) suite.set("podcast", valeur); else suite.delete("podcast"); return suite; }, { replace: true, preventScrollReset: true }); }}
+                className="w-full min-h-[48px] border-2 border-encre bg-surface px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" />
+            </div>
+            {parRegion.length === 0 ? (
+              <p className="mt-6 text-[17px] max-w-[60ch]">{recherche.trim() ? "Aucun podcast ne correspond à ta recherche." : "Les premiers podcasts apparaissent ici dès que l'équipe a relu les fiches de celles et ceux qui ont choisi d'être visibles."}</p>
+            ) : (
+              <div className="mt-8 border-t-2 border-encre">
+                {parRegion.map(({ region, liste }) => (
+                  <details key={region.v} className="border-b-2 border-encre">
+                    <summary className="cursor-pointer py-4 font-bold text-[18px] sm:text-[21px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                      {region.l}<span className="ml-3 font-mono text-sm font-normal">{liste.length} podcast{liste.length > 1 ? "s" : ""}</span>
+                    </summary>
+                    <ul className="pb-4">
+                      {liste.map((p) => (
+                        <li key={`${p.nom_podcast}|${p.lien_ecoute}`} className="border-b border-filet">
+                          <a href={p.lien_ecoute} target="_blank" rel="noopener nofollow" className="flex min-h-[44px] items-center justify-between gap-3 py-2 font-bold hover:text-primary">
+                            <span>{p.nom_podcast}</span>
+                            <span className="font-mono text-[13px] font-normal shrink-0">Écouter<span aria-hidden>&nbsp;↗</span><span className="sr-only"> (nouvel onglet)</span></span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
