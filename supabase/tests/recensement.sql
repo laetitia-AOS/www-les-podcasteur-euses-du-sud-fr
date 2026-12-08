@@ -65,15 +65,15 @@ BEGIN
 
   -- Ajoute ton réseau : toujours « en attente », contact gardé seulement pour « Je l'anime », pas de doublon, champs vérifiés
   PERFORM public.recensement_signaler_reseau('{"nom":" <b>Collectif</b> signalé fictif ","regions":["bretagne","bretagne","corse"],"ville":"Rennes","lien":"https://exemple.test/collectif","relation":"anime","contact_nom":"Camille Essai","contact_email":" Camille@Exemple.test ","contact_telephone":"06 00 00 00 00"}');
-  PERFORM public.recensement_signaler_reseau('{"nom":"B COLLECTIF /B signalé fictif","regions":["bretagne"],"relation":"connait"}');
-  PERFORM public.recensement_signaler_reseau('{"nom":"Réseau connu fictif","regions":["guyane"],"relation":"connait","contact_nom":"Camille Essai","contact_email":"camille@exemple.test","statut":"partenaire","role":"co_porteur"}');
+  PERFORM public.recensement_signaler_reseau('{"nom":"B COLLECTIF /B signalé fictif","regions":["bretagne"],"lien":"https://exemple.test/doublon","relation":"connait"}');
+  PERFORM public.recensement_signaler_reseau('{"nom":"Réseau connu fictif","regions":["guyane"],"lien":"https://exemple.test/connu","relation":"connait","contact_nom":"Camille Essai","contact_email":"camille@exemple.test","statut":"partenaire","role":"co_porteur"}');
   SELECT string_agg(concat_ws('|', nom, statut, role, relation, cardinality(regions), coalesce(contact_email, '-'), slug ~ '^[a-z0-9-]+-[0-9a-f]{6}$'), ' ; ' ORDER BY lower(nom)) INTO t
     FROM public.recensement_reseaux WHERE nom ILIKE '%fictif' AND slug NOT LIKE 'test-%';
   IF t <> 'b Collectif /b signalé fictif|en_attente|signale|anime|2|camille@exemple.test|t ; Réseau connu fictif|en_attente|signale|connait|1|-|t' THEN RAISE EXCEPTION 'ECHEC : réseaux signalés : %', t; END IF;
-  FOREACH t IN ARRAY ARRAY['{"nom":" "}', '{"regions":[]}', '{"regions":["atlantide"]}', '{"relation":"admin"}', '{"relation":"anime"}', '{"lien":"javascript:alert(1)"}',
+  FOREACH t IN ARRAY ARRAY['{"nom":" "}', '{"regions":[]}', '{"regions":["atlantide"]}', '{"relation":"admin"}', '{"relation":"anime"}', '{"lien":"javascript:alert(1)"}', '{"lien":null}', '{"lien":" "}', '{"lien":"instagram.com/reseau"}',
     '{"relation":"anime","contact_nom":"Camille","contact_email":"pas-une-adresse"}', '{"relation":"anime","contact_nom":"Camille","contact_email":"c@exemple.test","contact_telephone":"<script>"}'] LOOP
     ok := false;
-    BEGIN PERFORM public.recensement_signaler_reseau('{"nom":"Réseau invalide fictif","regions":["corse"],"relation":"connait"}'::jsonb || t::jsonb); EXCEPTION WHEN raise_exception OR check_violation OR not_null_violation THEN ok := true; END;
+    BEGIN PERFORM public.recensement_signaler_reseau('{"nom":"Réseau invalide fictif","regions":["corse"],"lien":"https://exemple.test/invalide","relation":"connait"}'::jsonb || t::jsonb); EXCEPTION WHEN raise_exception OR check_violation OR not_null_violation THEN ok := true; END;
     IF NOT ok THEN RAISE EXCEPTION 'ECHEC : réseau invalide accepté : %', t; END IF;
   END LOOP;
 

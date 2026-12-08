@@ -1573,6 +1573,62 @@ export type Database = {
         }
         Relationships: []
       }
+      recensement_exports: {
+        Row: {
+          admin_email: string | null
+          admin_id: string
+          created_at: string
+          filtres: NonNullable<Json>
+          id: string
+          lignes: number
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_email?: string | null
+          admin_id: string
+          created_at?: string
+          filtres?: NonNullable<Json>
+          id?: string
+          lignes?: number
+          type: string
+        }
+        Update: {
+          admin_email?: string | null
+          admin_id?: string
+          created_at?: string
+          filtres?: NonNullable<Json>
+          id?: string
+          lignes?: number
+          type?: string
+        }
+        Relationships: []
+      }
+      recensement_reglages: {
+        Row: {
+          id: boolean
+          message_ferme: string
+          modifie_par: string | null
+          ouvert: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          message_ferme?: string
+          modifie_par?: string | null
+          ouvert?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          message_ferme?: string
+          modifie_par?: string | null
+          ouvert?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       recensement_reponses: {
         Row: {
           activite_principale: string | null
@@ -2830,15 +2886,46 @@ export type Database = {
       }
       podcast_visible: { Args: { _id: string }; Returns: boolean }
       rapport_semaine: { Args: { _debut: string }; Returns: Json }
+      recensement_admin_bilan: {
+        Args: { _region?: string; _reseau?: string }
+        Returns: Json
+      }
+      recensement_admin_export: {
+        Args: { _regions?: string[]; _reseau?: string; _type: string }
+        Returns: Json
+      }
+      recensement_admin_fiche: {
+        Args: {
+          _id: string
+          _orientation: string
+          _reseau: string
+          _statut: string
+        }
+        Returns: undefined
+      }
+      recensement_admin_reglages: {
+        Args: { _lien_outremer: string; _message: string; _ouvert: boolean }
+        Returns: undefined
+      }
+      recensement_admin_reseau: {
+        Args: { _d: Json; _id: string }
+        Returns: string
+      }
       recensement_compteurs: { Args: Record<PropertyKey, never>; Returns: Json }
       recensement_departement_valide: {
         Args: { _departement: string; _region: string }
         Returns: boolean
       }
+      recensement_etat: { Args: Record<PropertyKey, never>; Returns: Json }
+      recensement_exiger_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       recensement_inscrire_resultats: {
         Args: { _consentement: boolean; _email: string }
         Returns: undefined
       }
+      recensement_lien_ok: { Args: { _l: string }; Returns: boolean }
       recensement_limite: { Args: { _empreinte: string }; Returns: boolean }
       recensement_liste: { Args: { _j: Json }; Returns: string[] }
       recensement_regions: {

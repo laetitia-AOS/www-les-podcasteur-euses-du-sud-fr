@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
@@ -7,10 +7,11 @@ import { ChoiceList, field, hintCls, labelCls, Req } from "@/components/adherer/
 import { btnPrimary, btnSecondary } from "@/lib/pds";
 import { PAGES_SEO } from "@/lib/seo";
 import {
-  CHEMIN_QUESTIONNAIRE, ETAPES, GROUPES_REGIONS, MAX_COMMENTAIRE, MAX_RESEAU_NOM, REGIONS,
+  CHEMIN_QUESTIONNAIRE, CHEMIN_RECENSEMENT, ETAPES, GROUPES_REGIONS, MAX_COMMENTAIRE, MAX_RESEAU_NOM, REGIONS,
   aDejaRepondu, departementsDe, envoyerRecensement, garderBrouillon, lireBrouillon, marquerRepondu, relaisPropre,
   type Brouillon, type Question,
 } from "@/lib/recensement";
+import { useEtatRecensement } from "@/lib/recensementAdmin";
 import { ChampPiege, ChoixUnique } from "@/components/recensement/champs";
 import EcranFin, { SuitesFin } from "@/components/recensement/EcranFin";
 import Partage from "@/components/recensement/Partage";
@@ -39,6 +40,9 @@ const RecensementQuestionnaire = () => {
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const zone = useRef<HTMLDivElement>(null);
+  // Questionnaire fermé depuis l'administration : le message de l'équipe remplace les questions (le serveur refuse aussi tout envoi).
+  const { data: etat } = useEtatRecensement();
+  const ferme = etat?.ouvert === false && ecran === "questionnaire";
 
   // L'étape est dans l'adresse : le bouton « retour » du navigateur ramène à l'étape précédente.
   const demandee = Math.trunc(Number(params.get("etape"))) || 0;
@@ -179,7 +183,15 @@ const RecensementQuestionnaire = () => {
             </div>
           )}
 
-          {ecran === "questionnaire" && etape === 0 && (
+          {ferme && (
+            <div className="mt-4" role="status">
+              <h1 className="title-page text-[44px] sm:text-[64px]" tabIndex={-1} data-titre-etape>Le questionnaire est fermé</h1>
+              <p className="mt-5 text-[19px] leading-relaxed max-w-[60ch]">{etat?.message}</p>
+              <Link to={`${CHEMIN_RECENSEMENT}${relais ? `?reseau=${relais}` : ""}`} className={`${btnSecondary} mt-8`}>Voir la page du recensement</Link>
+            </div>
+          )}
+
+          {!ferme && ecran === "questionnaire" && etape === 0 && (
             <div className="mt-4">
               <h1 className="title-page text-[52px] sm:text-[80px]" tabIndex={-1} data-titre-etape>On se compte</h1>
               <div className="mt-6 space-y-4 text-[17px] leading-relaxed max-w-[62ch]">
@@ -195,7 +207,7 @@ const RecensementQuestionnaire = () => {
             </div>
           )}
 
-          {ecran === "questionnaire" && etape > 0 && (
+          {!ferme && ecran === "questionnaire" && etape > 0 && (
             <form className="relative mt-4" noValidate onSubmit={(e) => { e.preventDefault(); if (etape === NB) envoyer(); else suivant(); }}>
               <div
                 role="progressbar"

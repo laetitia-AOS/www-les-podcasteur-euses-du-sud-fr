@@ -66,6 +66,7 @@ const StudiosVille = lazy(() => import("./pages/StudiosVille"));
 const FormationPodcast = lazy(() => import("./pages/FormationPodcast"));
 const KitPartenaires = lazy(() => import("./pages/KitPartenaires"));
 const AdminKitPartenaires = lazy(() => import("./pages/AdminKitPartenaires"));
+const AdminRecensement = lazy(() => import("./pages/AdminRecensement"));
 const RecensementQuestionnaire = lazy(() => import("./pages/RecensementQuestionnaire"));
 const Recensement = lazy(() => import("./pages/Recensement"));
 
@@ -163,6 +164,7 @@ const App = () => (
             <Route path="/admin/messages" element={<AdminContacts />} />
             <Route path="/admin/partenaires" element={<AdminPartenaires />} />
             <Route path="/admin/kit-partenaires" element={<AdminKitPartenaires />} />
+            <Route path="/admin/recensement" element={<AdminRecensement />} />
             <Route path="/admin/whatsapp" element={<AdminWhatsapp />} />
             <Route path="/admin/whatsapp/affiche/:id" element={<AdminWhatsappAffiche />} />
             <Route path="/admin/onde" element={<AdminOnde />} />

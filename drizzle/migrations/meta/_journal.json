@@ -505,6 +505,20 @@
       "when": 1796762234082,
       "tag": "0071_recensement_signaler_reseau",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796763496160,
+      "tag": "0072_recensement_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796764193677,
+      "tag": "0073_recensement_admin_reglages_correctif",
+      "breakpoints": true
     }
   ]
 }

@@ -21,8 +21,10 @@ describe("recensement : formulaire « Ajoute ton réseau »", () => {
     expect(nettoyerReseau({ ...reseau, relation: undefined }).ok).toBe(false);
   });
 
-  it("ville et lien facultatifs, lien en http ou https seulement, textes nettoyés", () => {
-    expect(nettoyerReseau({ nom: "Réseau", regions: ["corse"], relation: "connait" })).toMatchObject({ ok: true, donnees: { ville: null, lien: null } });
+  it("lien obligatoire, ville facultative, lien en http ou https seulement, textes nettoyés", () => {
+    expect(nettoyerReseau({ nom: "Réseau", regions: ["corse"], relation: "connait" }).ok).toBe(false);
+    expect(nettoyerReseau({ nom: "Réseau", regions: ["corse"], relation: "connait", lien: "  " }).ok).toBe(false);
+    expect(nettoyerReseau({ nom: "Réseau", regions: ["corse"], relation: "connait", lien: "https://exemple.test/reseau" })).toMatchObject({ ok: true, donnees: { ville: null, lien: "https://exemple.test/reseau" } });
     expect(nettoyerReseau({ ...reseau, lien: "javascript:alert(1)" }).ok).toBe(false);
     expect(nettoyerReseau({ ...reseau, lien: "instagram.com/reseau" }).ok).toBe(false);
     expect(nettoyerReseau({ ...reseau, nom: "<b>Réseau</b>  fictif", regions: ["bretagne", "bretagne"] })).toMatchObject({ ok: true, donnees: { nom: "b Réseau /b fictif", regions: ["bretagne"] } });

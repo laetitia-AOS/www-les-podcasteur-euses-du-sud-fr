@@ -209,7 +209,7 @@ export const nettoyerResultats = (brut: unknown): Resultat<{ email: string }> =>
 };
 
 export type Reseau = {
-  nom: string; regions: string[]; ville: string | null; lien: string | null; relation: "anime" | "connait";
+  nom: string; regions: string[]; ville: string | null; lien: string; relation: "anime" | "connait";
   contact_nom: string | null; contact_email: string | null; contact_telephone: string | null;
 };
 
@@ -223,9 +223,11 @@ export const nettoyerReseau = (brut: unknown): Resultat<Reseau> => {
   if (!Array.isArray(r) || r.length === 0) return { ok: false, erreur: "Choisis au moins une région couverte par le réseau." };
   if (!r.every((v) => typeof v === "string" && codes.includes(v))) return { ok: false, erreur: "Une région n'est pas dans la liste." };
   const regions = [...new Set(r as string[])];
+  // Lien obligatoire (site, Instagram ou LinkedIn) : sans lui, l'équipe ne peut pas vérifier le réseau.
   const lienBrut = typeof brut.lien === "string" ? brut.lien.trim() : "";
-  const lien = lienBrut ? nettoyerLien(lienBrut) : null;
-  if (lienBrut && !lien) return { ok: false, erreur: "Le lien doit être une adresse complète, qui commence par https://." };
+  if (!lienBrut) return { ok: false, erreur: "Indique le lien du réseau : son site, son Instagram ou son LinkedIn." };
+  const lien = nettoyerLien(lienBrut);
+  if (!lien) return { ok: false, erreur: "Le lien doit être une adresse complète, qui commence par https://." };
   const relation = brut.relation === "anime" || brut.relation === "connait" ? brut.relation : null;
   if (!relation) return { ok: false, erreur: "Précise si tu animes ce réseau ou si tu le connais." };
   const ville = nettoyerTexte(brut.ville, 120);

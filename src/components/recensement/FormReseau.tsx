@@ -57,11 +57,12 @@ const FormReseau = () => {
       <div className="grid sm:grid-cols-2 gap-5">
         <div>
           <label htmlFor={`${id}-ville`} className={labelCls}>Ville</label>
-          <input id={`${id}-ville`} value={f.ville} onChange={set("ville")} className={field} maxLength={120} />
+          <input id={`${id}-ville`} value={f.ville} onChange={set("ville")} className={field} maxLength={120} aria-describedby={`${id}-ville-aide`} />
+          <p id={`${id}-ville-aide`} className={hintCls}>Facultatif.</p>
         </div>
         <div>
-          <label htmlFor={`${id}-lien`} className={labelCls}>Lien</label>
-          <input id={`${id}-lien`} type="url" inputMode="url" value={f.lien} onChange={set("lien")} className={field} maxLength={500} placeholder="https://" aria-describedby={`${id}-lien-aide`} />
+          <label htmlFor={`${id}-lien`} className={labelCls}>Lien<Req /></label>
+          <input id={`${id}-lien`} type="url" inputMode="url" value={f.lien} onChange={set("lien")} className={field} maxLength={500} placeholder="https://" aria-describedby={`${id}-lien-aide`} required />
           <p id={`${id}-lien-aide`} className={hintCls}>Site, Instagram ou LinkedIn.</p>
         </div>
       </div>
