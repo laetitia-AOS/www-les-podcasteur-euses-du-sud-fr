@@ -188,6 +188,11 @@ export const PAGES_SEO = {
     description:
       "Conditions d'utilisation du site des Podcasteur·euses du Sud, à Marseille : soumission des podcasts, mise en relation entre membres, propositions d'événements.",
   },
+  recensementQuestionnaire: {
+    title: titreSeo("On se compte : le questionnaire du recensement du podcast indépendant"),
+    description:
+      "Réponds au recensement national et anonyme des producteurs et productrices de podcasts : 8 à 9 minutes pour compter les indépendant·es, en région et Outre-mer.",
+  },
   cookies: {
     title: titreSeo("Politique de cookies"),
     description:

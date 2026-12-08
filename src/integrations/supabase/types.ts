@@ -1532,6 +1532,242 @@ export type Database = {
           },
         ]
       }
+      recensement_emails_resultats: {
+        Row: {
+          consentement: boolean
+          created_at: string
+          email: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consentement: boolean
+          created_at?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          consentement?: boolean
+          created_at?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      recensement_empreintes: {
+        Row: {
+          created_at: string
+          empreinte: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          empreinte: string
+          id?: never
+        }
+        Update: {
+          created_at?: string
+          empreinte?: string
+          id?: never
+        }
+        Relationships: []
+      }
+      recensement_reponses: {
+        Row: {
+          activite_principale: string | null
+          age: string | null
+          aide_aupres: string[]
+          aide_publique: string | null
+          anciennete: string | null
+          besoins: string[]
+          cadres: string[]
+          clients: string[]
+          commentaire: string | null
+          created_at: string
+          departement: string | null
+          diffusion: string | null
+          format: string | null
+          genre: string | null
+          genres: string[]
+          heures_mois: string | null
+          id: string
+          lieu_enregistrement: string | null
+          nb_podcasts: string | null
+          ogc: string | null
+          region: string
+          reseau_membre: string | null
+          reseau_nom: string | null
+          reseau_relais: string
+          revenu_montant: string | null
+          revenu_part: string | null
+          revenus_sources: string[]
+          roles: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          activite_principale?: string | null
+          age?: string | null
+          aide_aupres?: string[]
+          aide_publique?: string | null
+          anciennete?: string | null
+          besoins?: string[]
+          cadres?: string[]
+          clients?: string[]
+          commentaire?: string | null
+          created_at?: string
+          departement?: string | null
+          diffusion?: string | null
+          format?: string | null
+          genre?: string | null
+          genres?: string[]
+          heures_mois?: string | null
+          id?: string
+          lieu_enregistrement?: string | null
+          nb_podcasts?: string | null
+          ogc?: string | null
+          region: string
+          reseau_membre?: string | null
+          reseau_nom?: string | null
+          reseau_relais?: string
+          revenu_montant?: string | null
+          revenu_part?: string | null
+          revenus_sources?: string[]
+          roles?: string[]
+        }
+        Update: {
+          activite_principale?: string | null
+          age?: string | null
+          aide_aupres?: string[]
+          aide_publique?: string | null
+          anciennete?: string | null
+          besoins?: string[]
+          cadres?: string[]
+          clients?: string[]
+          commentaire?: string | null
+          created_at?: string
+          departement?: string | null
+          diffusion?: string | null
+          format?: string | null
+          genre?: string | null
+          genres?: string[]
+          heures_mois?: string | null
+          id?: string
+          lieu_enregistrement?: string | null
+          nb_podcasts?: string | null
+          ogc?: string | null
+          region?: string
+          reseau_membre?: string | null
+          reseau_nom?: string | null
+          reseau_relais?: string
+          revenu_montant?: string | null
+          revenu_part?: string | null
+          revenus_sources?: string[]
+          roles?: string[]
+        }
+        Relationships: []
+      }
+      recensement_reseaux: {
+        Row: {
+          charte_acceptee_le: string | null
+          contact_email: string | null
+          contact_nom: string | null
+          contact_telephone: string | null
+          created_at: string
+          id: string
+          lien: string | null
+          logo: string | null
+          nom: string
+          regions: string[]
+          relation: string
+          role: string
+          slug: string
+          statut: string
+          ville: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          charte_acceptee_le?: string | null
+          contact_email?: string | null
+          contact_nom?: string | null
+          contact_telephone?: string | null
+          created_at?: string
+          id?: string
+          lien?: string | null
+          logo?: string | null
+          nom: string
+          regions?: string[]
+          relation?: string
+          role?: string
+          slug: string
+          statut?: string
+          ville?: string | null
+        }
+        Update: {
+          charte_acceptee_le?: string | null
+          contact_email?: string | null
+          contact_nom?: string | null
+          contact_telephone?: string | null
+          created_at?: string
+          id?: string
+          lien?: string | null
+          logo?: string | null
+          nom?: string
+          regions?: string[]
+          relation?: string
+          role?: string
+          slug?: string
+          statut?: string
+          ville?: string | null
+        }
+        Relationships: []
+      }
+      recensement_visibles: {
+        Row: {
+          consentement: boolean
+          created_at: string
+          email: string
+          id: string
+          lien_ecoute: string
+          nom: string
+          nom_podcast: string
+          orientation: string
+          region: string
+          reseau_oriente: string
+          statut: string
+          telephone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          consentement: boolean
+          created_at?: string
+          email: string
+          id?: string
+          lien_ecoute: string
+          nom: string
+          nom_podcast: string
+          orientation?: string
+          region: string
+          reseau_oriente?: string
+          statut?: string
+          telephone?: string | null
+        }
+        Update: {
+          consentement?: boolean
+          created_at?: string
+          email?: string
+          id?: string
+          lien_ecoute?: string
+          nom?: string
+          nom_podcast?: string
+          orientation?: string
+          region?: string
+          reseau_oriente?: string
+          statut?: string
+          telephone?: string | null
+        }
+        Relationships: []
+      }
       relances_profil: {
         Row: {
           email: string
@@ -2594,6 +2830,46 @@ export type Database = {
       }
       podcast_visible: { Args: { _id: string }; Returns: boolean }
       rapport_semaine: { Args: { _debut: string }; Returns: Json }
+      recensement_compteurs: { Args: Record<PropertyKey, never>; Returns: Json }
+      recensement_departement_valide: {
+        Args: { _departement: string; _region: string }
+        Returns: boolean
+      }
+      recensement_inscrire_resultats: {
+        Args: { _consentement: boolean; _email: string }
+        Returns: undefined
+      }
+      recensement_limite: { Args: { _empreinte: string }; Returns: boolean }
+      recensement_liste: { Args: { _j: Json }; Returns: string[] }
+      recensement_regions: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      recensement_rendre_visible: { Args: { _d: Json }; Returns: Json }
+      recensement_repondre: {
+        Args: { _d: Json; _relais: string }
+        Returns: undefined
+      }
+      recensement_reseaux_publics: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          lien: string
+          logo: string
+          nom: string
+          regions: string[]
+          role: string
+          ville: string
+        }[]
+      }
+      recensement_texte: { Args: { _max: number; _t: string }; Returns: string }
+      recensement_visibles_publics: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          lien_ecoute: string
+          nom_podcast: string
+          region: string
+        }[]
+      }
       sursis_adhesion: {
         Args: { _actif: boolean; _email: string }
         Returns: number

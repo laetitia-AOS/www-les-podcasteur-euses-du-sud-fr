@@ -64,6 +64,7 @@ const OndeLienCourt = lazy(() => import("./pages/OndeLienCourt"));
 const PodcastsVille = lazy(() => import("./pages/PodcastsVille"));
 const StudiosVille = lazy(() => import("./pages/StudiosVille"));
 const FormationPodcast = lazy(() => import("./pages/FormationPodcast"));
+const RecensementQuestionnaire = lazy(() => import("./pages/RecensementQuestionnaire"));
 
 const queryClient = new QueryClient();
 
@@ -113,6 +114,9 @@ const App = () => (
             {PAGES_PODCASTS_LOCALES.map((pl) => <Route key={pl.chemin} path={pl.chemin} element={<PodcastsVille page={pl} />} />)}
             <Route path={PAGE_STUDIOS_MARSEILLE.chemin} element={<StudiosVille />} />
             <Route path="/formation-podcast" element={<FormationPodcast />} />
+            <Route path="/recensement/questionnaire" element={<RecensementQuestionnaire />} />
+            {/* En attendant la page de présentation (lot 2) : le lien partagé /recensement mène au questionnaire */}
+            <Route path="/recensement" element={<KeepRedirect to="/recensement/questionnaire" />} />
             <Route path="/structures/:slug" element={<StructureEcoProfile />} />
             <Route path="/adherer" element={<Adhesion />} />
             <Route path="/partenaires" element={<Partenaires />} />

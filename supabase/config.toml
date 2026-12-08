@@ -62,3 +62,6 @@ verify_jwt = false
 
 [functions.accueil-whatsapp]
 verify_jwt = false
+
+[functions.recensement]
+verify_jwt = false
