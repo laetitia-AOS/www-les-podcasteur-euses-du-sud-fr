@@ -11,7 +11,7 @@ import JeViens from "@/components/agenda/JeViens";
 import PartageEvenement from "@/components/agenda/PartageEvenement";
 import PodcastsInvitesDisplay from "@/components/PodcastsInvitesDisplay";
 import { eventHref } from "@/components/agenda/EventRow";
-import { EVENT_TYPE_LABELS, aVenirFilter, cityFromAddress, isOnline, isOrganizedByPds, sansOrganisateur, type HomeEvent } from "@/components/home/useHomeData";
+import { EVENT_TYPE_LABELS, aVenirFilter, cityFromAddress, estAtelierEcoutePds, estRendezVousPds, isOnline, isOrganizedByPds, sansOrganisateur, type HomeEvent } from "@/components/home/useHomeData";
 import { withUtm } from "@/lib/utm";
 import { btnPrimary, btnSecondary, container, formatName, linkUnderline } from "@/lib/pds";
 import { cleanAddress, dateLongue, surPlusieursJours, dateParis, downloadIcs, googleCalendarUrl, heureParis, horairesParis, isoParis, prixDepuisTarif, publicDescription, readableTitle } from "@/lib/events";
@@ -175,7 +175,8 @@ const EvenementDetail = () => {
     sousTitre: evt.sous_titre,
     url: view.url,
     image: evt.image_url,
-    jeViens: !view.isPast,
+    // « Je viens » n'existe que pour les rendez-vous de l'association
+    jeViens: !view.isPast && estRendezVousPds(evt),
   };
 
   const mapsQuery = evt.adresse || evt.lieu;
@@ -187,8 +188,8 @@ const EvenementDetail = () => {
     : dateParis(view.start, { day: "numeric" });
   const monthYear = dateParis(view.start, { month: "short", year: "numeric" }).replace(".", "");
 
-  // Questions écrites par l'équipe pour cet événement, sinon réponses par défaut
-  const faq = faqPourEvenement(evt, view.pds).map((f) => ({ q: f.q, a: f.r }));
+  // Questions écrites par l'équipe pour cet événement, sinon réponses par défaut des ateliers-écoute de l'association
+  const faq = faqPourEvenement(evt).map((f) => ({ q: f.q, a: f.r }));
 
   return (
     <div className="min-h-screen bg-background">
@@ -262,7 +263,8 @@ const EvenementDetail = () => {
 
             {!view.isPast && (
               <div className="mt-6 grid gap-3">
-                <JeViens evenementId={evt.id} places={evt.places} />
+                {/* Inscription chez nous pour nos rendez-vous seulement ; sinon elle se fait chez l'organisateur */}
+                {estRendezVousPds(evt) && <JeViens evenementId={evt.id} places={evt.places} />}
                 {evt.lien_externe && (
                   <a href={withUtm(evt.lien_externe, "evenement")} target="_blank" rel="noopener noreferrer" className={`${btnSecondary} w-full`}>
                     Inscription chez l'organisateur<span className="sr-only"> (nouvel onglet)</span>
@@ -291,7 +293,7 @@ const EvenementDetail = () => {
           <div className="min-w-0">
             {view.description && (
               <section aria-labelledby="soiree-title">
-                <h2 id="soiree-title" className="title-section text-[30px] sm:text-[36px]">{view.pds ? "La soirée" : "L'événement"}</h2>
+                <h2 id="soiree-title" className="title-section text-[30px] sm:text-[36px]">{estAtelierEcoutePds(evt) ? "La soirée" : "L'événement"}</h2>
                 <div className="mt-4 text-[17px] leading-relaxed whitespace-pre-line max-w-[68ch]">{view.description}</div>
               </section>
             )}

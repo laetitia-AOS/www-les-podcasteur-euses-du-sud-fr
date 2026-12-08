@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { heureParis, horairesParis, isoParis } from "./events";
-import { DEPARTEMENTS_PDS, EVENT_TYPE_LABELS, chiffresAccueil, estEvenementVeille, estRendezVousPds, organisateurLabel, sansOrganisateur } from "@/components/home/useHomeData";
+import { DEPARTEMENTS_PDS, EVENT_TYPE_LABELS, chiffresAccueil, estAtelierEcoutePds, estEvenementVeille, estRendezVousPds, estVedetteAgenda, organisateurLabel, sansOrganisateur } from "@/components/home/useHomeData";
 
 // Atelier-écoute du 9 novembre 2026 : enregistré en heure universelle (17h30–20h30)
 const DEBUT = "2026-11-09T17:30:00+00:00";
@@ -92,5 +92,30 @@ describe("rendez-vous PDS mis en avant dans l'agenda", () => {
     expect(estRendezVousPds({ origine: "pds", propose_par_nom: "Veille hebdo (Claude)", organisateur_exterieur: false })).toBe(false);
     expect(estRendezVousPds({ origine: "pds", propose_par_nom: null, organisateur_exterieur: true })).toBe(false);
     expect(estRendezVousPds({ origine: "membre", propose_par_nom: "Shani Ogan", organisateur_exterieur: false })).toBe(false);
+  });
+});
+
+describe("case admin « Mettre en avant dans l'agenda »", () => {
+  const veille = { origine: "pds", propose_par_nom: "Veille hebdo (Claude)", organisateur_exterieur: true };
+  it("affiche en grand un événement extérieur seulement quand la case est cochée", () => {
+    expect(estVedetteAgenda({ ...veille, mise_en_avant: false })).toBe(false);
+    expect(estVedetteAgenda({ ...veille, mise_en_avant: true })).toBe(true);
+    expect(estVedetteAgenda({ origine: "membre", propose_par_nom: "Shani Ogan", mise_en_avant: true })).toBe(true);
+  });
+  it("garde en grand les rendez-vous de l'association, case cochée ou non", () => {
+    expect(estVedetteAgenda({ origine: "pds", propose_par_nom: null, organisateur_exterieur: false, mise_en_avant: false })).toBe(true);
+  });
+  it("ne fait pas passer un événement mis en avant pour un rendez-vous de l'association", () => {
+    expect(estRendezVousPds({ ...veille })).toBe(false);
+    expect(organisateurLabel({ ...veille })).toBe("");
+  });
+});
+
+describe("atelier-écoute de l'association (« La soirée », questions par défaut)", () => {
+  it("vrai pour un atelier-écoute organisé par PDS seulement", () => {
+    expect(estAtelierEcoutePds({ type: "apero_ecoute", origine: "pds", propose_par_nom: null, organisateur_exterieur: false })).toBe(true);
+    expect(estAtelierEcoutePds({ type: "rencontre", origine: "pds", propose_par_nom: null, organisateur_exterieur: false })).toBe(false);
+    expect(estAtelierEcoutePds({ type: "apero_ecoute", origine: "pds", propose_par_nom: null, organisateur_exterieur: true })).toBe(false);
+    expect(estAtelierEcoutePds({ type: "apero_ecoute", origine: "membre", propose_par_nom: "Shani Ogan", organisateur_exterieur: false })).toBe(false);
   });
 });

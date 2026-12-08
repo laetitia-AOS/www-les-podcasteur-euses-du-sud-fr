@@ -37,7 +37,7 @@ const FILTERS = [
 ] as const;
 
 const SITE = "https://www.les-podcasteur-euses-du-sud.fr";
-const FIELDS = "id, titre, sous_titre, description, date_debut, date_fin, lieu, adresse, type, slug, lien_externe, inscription_activee, image_url, origine, format, propose_par_nom, organisateur_exterieur, tarif, lien_connexion";
+const FIELDS = "id, titre, sous_titre, description, date_debut, date_fin, lieu, adresse, type, slug, lien_externe, inscription_activee, image_url, origine, format, propose_par_nom, organisateur_exterieur, mise_en_avant, tarif, lien_connexion";
 
 const Evenements = () => {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("tous");

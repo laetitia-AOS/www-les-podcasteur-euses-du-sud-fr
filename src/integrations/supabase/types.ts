@@ -497,6 +497,7 @@ export type Database = {
           lien_connexion: string | null
           lien_externe: string | null
           lieu: string | null
+          mise_en_avant: boolean
           motif_refus: string | null
           organisateur_exterieur: boolean
           origine: string
@@ -527,6 +528,7 @@ export type Database = {
             lien_connexion: string | null
             lien_externe: string | null
             lieu: string | null
+            mise_en_avant: boolean
             motif_refus: string | null
             organisateur_exterieur: boolean
             origine: string
@@ -560,6 +562,7 @@ export type Database = {
           lien_connexion?: string | null
           lien_externe?: string | null
           lieu?: string | null
+          mise_en_avant?: boolean
           motif_refus?: string | null
           organisateur_exterieur?: boolean
           origine?: string
@@ -591,6 +594,7 @@ export type Database = {
           lien_connexion?: string | null
           lien_externe?: string | null
           lieu?: string | null
+          mise_en_avant?: boolean
           motif_refus?: string | null
           organisateur_exterieur?: boolean
           origine?: string
@@ -2536,6 +2540,7 @@ export type Database = {
           lien_connexion: string | null
           lien_externe: string | null
           lieu: string | null
+          mise_en_avant: boolean
           motif_refus: string | null
           organisateur_exterieur: boolean
           origine: string

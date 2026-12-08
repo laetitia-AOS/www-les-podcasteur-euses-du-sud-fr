@@ -2,13 +2,13 @@ import { Link } from "react-router-dom";
 import { Globe } from "lucide-react";
 import { btnPrimary, btnSecondary } from "@/lib/pds";
 import { dateParis, horairesParis, jourCourt, readableTitle } from "@/lib/events";
-import { EVENT_TYPE_LABELS, cityFromAddress, estRendezVousPds, isOnline, organisateurLabel, type HomeEvent } from "@/components/home/useHomeData";
+import { EVENT_TYPE_LABELS, cityFromAddress, estRendezVousPds, estVedetteAgenda, isOnline, organisateurLabel, type HomeEvent } from "@/components/home/useHomeData";
 
 export const eventHref = (e: Pick<HomeEvent, "slug" | "id">) => `/agenda/${e.slug || e.id}`;
 
 /**
  * Ligne d'événement partagée par l'accueil et l'agenda.
- * `vedette` : sur l'agenda, un vrai rendez-vous PDS est affiché en plus grand, encadré, avec son image.
+ * `vedette` : sur l'agenda, un vrai rendez-vous PDS ou un événement mis en avant par un admin est affiché en plus grand, encadré, avec son image.
  */
 const EventRow = ({ e, primary, cta, vedette }: { e: HomeEvent; primary?: boolean; cta?: string; vedette?: boolean }) => {
   // Plusieurs jours : « 19–20.06 » ; un seul jour : « 09.11 » et les horaires
@@ -23,18 +23,21 @@ const EventRow = ({ e, primary, cta, vedette }: { e: HomeEvent; primary?: boolea
   const label = cta || "Je viens";
   const titre = readableTitle(e.titre);
 
-  if (vedette && estRendezVousPds(e)) {
-    const typeTarif = [EVENT_TYPE_LABELS[e.type] || e.type, e.tarif].filter(Boolean).join(" · ");
+  if (vedette && estVedetteAgenda(e)) {
+    // Événement extérieur mis en avant : « Sélection PDS », jamais « Organisé par PDS », et l'organisateur quand on le connaît
+    const pds = estRendezVousPds(e);
+    const typeTarif = [EVENT_TYPE_LABELS[e.type] || e.type, pds ? "" : organisateurLabel(e), e.tarif].filter(Boolean).join(" · ");
     return (
       <li className="py-6">
         <article className={`grid gap-4 sm:gap-6 border-[3px] border-primary bg-surface p-4 sm:p-6 ${e.image_url ? "grid-cols-[104px_1fr] sm:grid-cols-[220px_1fr]" : "grid-cols-1"}`}>
           {e.image_url && (
-            <Link to={href} tabIndex={-1} aria-hidden="true" className="block self-start aspect-[4/5] overflow-hidden bg-muted">
-              <img src={e.image_url} alt="" className="w-full h-full object-cover" loading="lazy" />
+            // Visuel entier, jamais recadré : un carré ou un paysage garde ses proportions
+            <Link to={href} tabIndex={-1} aria-hidden="true" className="block self-start bg-muted">
+              <img src={e.image_url} alt="" className="block w-full h-auto" loading="lazy" />
             </Link>
           )}
           <div className="min-w-0 flex flex-col">
-            <p className="self-start bg-primary text-primary-foreground font-mono text-xs uppercase tracking-wide px-2 py-1">Organisé par PDS</p>
+            <p className="self-start bg-primary text-primary-foreground font-mono text-xs uppercase tracking-wide px-2 py-1">{pds ? "Organisé par PDS" : "Sélection PDS"}</p>
             <p className="mt-3 flex flex-wrap items-baseline gap-x-3">
               <span className={`title-section text-primary ${plusieursJours ? "text-[30px] sm:text-[44px]" : "text-[44px] sm:text-[64px]"}`}><time dateTime={e.date_debut}>{dayMonth}</time></span>
               <span className="font-mono text-sm text-muted-foreground">{dayHour}</span>

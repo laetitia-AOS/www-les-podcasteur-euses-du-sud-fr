@@ -98,6 +98,8 @@ export type HomeEvent = {
   format?: string | null;
   propose_par_nom?: string | null;
   organisateur_exterieur?: boolean | null;
+  /** Case admin « Mettre en avant dans l'agenda » */
+  mise_en_avant?: boolean | null;
   tarif?: string | null;
   date_fin?: string | null;
   image_url?: string | null;
@@ -150,6 +152,14 @@ export const sansOrganisateur = (e: Pick<HomeEvent, "origine" | "propose_par_nom
 /** Vrai rendez-vous de l'association (ni veille, ni case « Ce n'est pas PDS qui organise ») : mis en avant dans l'agenda. */
 export const estRendezVousPds = (e: Pick<HomeEvent, "origine" | "propose_par_nom" | "organisateur_exterieur">) =>
   isOrganizedByPds(e) && !sansOrganisateur(e);
+
+/** Atelier-écoute de l'association : seul cas des questions fréquentes par défaut et du titre « La soirée ». */
+export const estAtelierEcoutePds = (e: Pick<HomeEvent, "type" | "origine" | "propose_par_nom" | "organisateur_exterieur">) =>
+  e.type === "apero_ecoute" && estRendezVousPds(e);
+
+/** Affiché en grand sur /agenda : vrai rendez-vous de l'association, ou événement mis en avant par un admin. */
+export const estVedetteAgenda = (e: Pick<HomeEvent, "origine" | "propose_par_nom" | "organisateur_exterieur" | "mise_en_avant">) =>
+  estRendezVousPds(e) || !!e.mise_en_avant;
 
 // le code interne « apero_ecoute » (figé en base) désigne le rendez-vous mensuel, désormais appelé « Atelier-écoute »
 export const EVENT_TYPES = [

@@ -52,6 +52,8 @@ type EventForm = {
   instagram: string;
   /** Case « Ce n'est pas PDS qui organise » : aucun organisateur affiché publiquement */
   organisateur_exterieur: boolean;
+  /** Case « Mettre en avant dans l'agenda » : affiché en grand sur /agenda */
+  mise_en_avant: boolean;
   /** Origine de la fiche : « membre » (proposé par un membre) ou « pds » (ajouté par l'équipe ou la veille) */
   origine: string;
 };
@@ -65,7 +67,7 @@ const emptyForm: EventForm = {
   podcasts_invites: [], structure_id: "",
   format: "sur_place", lien_connexion: "", tarif: "", statut: "publie", faq: [],
   onde: false, instagram: "",
-  organisateur_exterieur: false, origine: "pds",
+  organisateur_exterieur: false, mise_en_avant: false, origine: "pds",
 };
 
 const AdminEvenements = () => {
@@ -159,6 +161,7 @@ const AdminEvenements = () => {
         faq: (lireFaq(values.faq).length ? lireFaq(values.faq) : null) as any,
         // Réservé aux événements ajoutés par l'équipe : une proposition de membre garde « Proposé par … »
         organisateur_exterieur: values.origine !== "membre" && values.organisateur_exterieur,
+        mise_en_avant: values.mise_en_avant,
       };
       let id = editingId;
       if (editingId) {
@@ -285,7 +288,7 @@ const AdminEvenements = () => {
       faq: lireFaq(evt.faq),
       onde: dansUnBrouillon(etatOnde, evt.id),
       instagram: comptesInsta[evt.id] || "",
-      organisateur_exterieur: !!evt.organisateur_exterieur, origine: evt.origine || "pds",
+      organisateur_exterieur: !!evt.organisateur_exterieur, mise_en_avant: !!evt.mise_en_avant, origine: evt.origine || "pds",
     });
     setInitial({ onde: dansUnBrouillon(etatOnde, evt.id), instagram: comptesInsta[evt.id] || "" });
     setEditingId(evt.id);
@@ -506,6 +509,15 @@ const AdminEvenements = () => {
                   </p>
                 </div>
               )}
+              <div className="md:col-span-2 border-2 border-foreground p-3">
+                <div className="flex items-center gap-2">
+                  <input type="checkbox" checked={form.mise_en_avant} onChange={(e) => setForm({ ...form, mise_en_avant: e.target.checked })} className="rounded border-border" id="evt-mise-en-avant" aria-describedby="evt-mise-en-avant-aide" />
+                  <label htmlFor="evt-mise-en-avant" className="text-sm font-semibold text-foreground">Mettre en avant dans l'agenda</label>
+                </div>
+                <p id="evt-mise-en-avant-aide" className="text-xs mt-1 ml-6 text-muted-foreground">
+                  Affiché en grand dans l'agenda, avec son image. Un événement que PDS n'organise pas porte la mention « Sélection PDS ».
+                </p>
+              </div>
 
               <div className="md:col-span-2 pt-2 border-t border-border">
                 <PodcastsInvitesEditor
