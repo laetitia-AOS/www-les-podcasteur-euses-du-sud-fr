@@ -189,3 +189,8 @@
 - [x] Captures ordinateur / téléphone et revue SEO (deux alertes sur le domaine technique, domaine www conservé)
 - [x] Résultat du scan sécurité approfondi : 7 avertissements, aucun critique/élevé ; analyse sur la version 9992b8c (avant les dernières corrections). Deux concernent L'Onde : liens temporaires d'aperçu encore valables jusqu'à 1 h après retrait du rôle, réabonnement public d'une adresse désinscrite. Les autres concernent avis, messages/devis studios, rapport hebdomadaire et confirmations d'événement. Aucun changement de ces règles dans ce chantier.
 - [x] Vérification finale : brouillon n°1 intact, aucun envoi, aucune publication
+
+## Recensement « On se compte » (8 décembre)
+- [x] Lot 1 : données, règles d'accès, fonction serveur, questionnaire `/recensement/questionnaire`, tests
+- [ ] Lot 2 : page de présentation `/recensement`, carte, formulaire réseau — en attente de la demande de Laetitia
+- [ ] Lot 3 : administration — en attente de la demande de Laetitia

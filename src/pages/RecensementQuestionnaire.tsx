@@ -65,6 +65,14 @@ const RecensementQuestionnaire = () => {
     });
   };
 
+  // Une adresse avec ?etape= ouverte avant d'avoir répondu « Non » à la question préalable : on repart du début.
+  useEffect(() => {
+    if (texte(b, "deja") !== "non" && params.has("etape")) {
+      setParams((p) => { const q = new URLSearchParams(p); q.delete("etape"); return q; }, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // À chaque changement d'écran ou d'étape : retour en haut et lecture du nouveau titre.
   const premier = useRef(true);
   useEffect(() => {
