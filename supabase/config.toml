@@ -65,3 +65,6 @@ verify_jwt = false
 
 [functions.recensement]
 verify_jwt = false
+
+[functions.kit-partenaires]
+verify_jwt = false

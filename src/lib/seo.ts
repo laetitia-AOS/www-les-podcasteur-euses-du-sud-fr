@@ -19,6 +19,7 @@ export const PAGES = {
   podcastCoteAzur: "/podcast-nice-cote-d-azur",
   studiosMarseille: "/studio-podcast-marseille",
   formation: "/formation-podcast",
+  kitPartenaires: "/kit-partenaires",
 } as const;
 
 type FicheLien = { id: string; slug?: string | null; type_profil?: string | null; nom_podcast?: string | null };
@@ -187,6 +188,11 @@ export const PAGES_SEO = {
     title: titreSeo("Conditions d'utilisation"),
     description:
       "Conditions d'utilisation du site des Podcasteur·euses du Sud, à Marseille : soumission des podcasts, mise en relation entre membres, propositions d'événements.",
+  },
+  kitPartenaires: {
+    title: titreSeo("Kit partenaires"),
+    description:
+      "Logos, textes de présentation et règles d'usage pour mentionner Les Podcasteur·euses du Sud, association de la création sonore en Région Sud.",
   },
   recensementQuestionnaire: {
     title: titreSeo("On se compte : le questionnaire du recensement du podcast indépendant"),

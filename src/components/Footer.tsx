@@ -50,6 +50,9 @@ const Footer = () => {
               <Link to="/partenaires" className="inline-flex min-h-[44px] items-center underline underline-offset-4">Partenaires</Link>
             </li>
             <li>
+              <Link to={PAGES.kitPartenaires} className="inline-flex min-h-[44px] items-center underline underline-offset-4">Kit partenaires</Link>
+            </li>
+            <li>
               <Link to="/contact" className="inline-flex min-h-[44px] items-center underline underline-offset-4">Nous écrire</Link>
             </li>
           </ul>

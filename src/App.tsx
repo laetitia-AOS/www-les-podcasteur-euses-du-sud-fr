@@ -64,6 +64,8 @@ const OndeLienCourt = lazy(() => import("./pages/OndeLienCourt"));
 const PodcastsVille = lazy(() => import("./pages/PodcastsVille"));
 const StudiosVille = lazy(() => import("./pages/StudiosVille"));
 const FormationPodcast = lazy(() => import("./pages/FormationPodcast"));
+const KitPartenaires = lazy(() => import("./pages/KitPartenaires"));
+const AdminKitPartenaires = lazy(() => import("./pages/AdminKitPartenaires"));
 const RecensementQuestionnaire = lazy(() => import("./pages/RecensementQuestionnaire"));
 
 const queryClient = new QueryClient();
@@ -120,6 +122,7 @@ const App = () => (
             <Route path="/structures/:slug" element={<StructureEcoProfile />} />
             <Route path="/adherer" element={<Adhesion />} />
             <Route path="/partenaires" element={<Partenaires />} />
+            <Route path="/kit-partenaires" element={<KitPartenaires />} />
             <Route path="/onde" element={<Onde />} />
             <Route path="/onde/confirmer" element={<OndeConfirmer />} />
             <Route path="/onde/desinscription" element={<OndeDesinscription />} />
@@ -159,6 +162,7 @@ const App = () => (
             <Route path="/admin/agenda" element={<AdminEvenements />} />
             <Route path="/admin/messages" element={<AdminContacts />} />
             <Route path="/admin/partenaires" element={<AdminPartenaires />} />
+            <Route path="/admin/kit-partenaires" element={<AdminKitPartenaires />} />
             <Route path="/admin/whatsapp" element={<AdminWhatsapp />} />
             <Route path="/admin/whatsapp/affiche/:id" element={<AdminWhatsappAffiche />} />
             <Route path="/admin/onde" element={<AdminOnde />} />

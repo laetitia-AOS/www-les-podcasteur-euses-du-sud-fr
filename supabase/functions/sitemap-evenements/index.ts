@@ -35,6 +35,7 @@ Deno.serve(async (req) => {
     ["/adherer", "monthly", "0.8"],
     ["/proposer-evenement-podcast", "monthly", "0.5"],
     ["/partenaires", "monthly", "0.5"],
+    ["/kit-partenaires", "monthly", "0.5"],
     ["/onde", "monthly", "0.7"],
     ["/contact", "yearly", "0.4"],
     ["/mentions-legales", "yearly", "0.2"],

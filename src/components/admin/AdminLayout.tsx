@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, useLocation } from "react-router-dom";
-import { BookOpen, CalendarDays, ExternalLink, Handshake, Inbox, Loader2, LogOut, Mail, Menu, MessageCircle, Radio, Users, X } from "lucide-react";
+import { BookOpen, CalendarDays, ExternalLink, FolderDown, Handshake, Inbox, Loader2, LogOut, Mail, Menu, MessageCircle, Radio, Users, X } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import SEOHead from "@/components/SEOHead";
 import { useATraiter, totalRubrique } from "@/components/admin/useATraiter";
@@ -13,6 +13,7 @@ export const RUBRIQUES = [
   { id: "agenda", label: "Agenda", to: "/admin/agenda", icon: CalendarDays },
   { id: "messages", label: "Messages", to: "/admin/messages", icon: Mail },
   { id: "partenaires", label: "Partenaires", to: "/admin/partenaires", icon: Handshake },
+  { id: "kit-partenaires", label: "Kit partenaires", to: "/admin/kit-partenaires", icon: FolderDown },
   { id: "onde", label: "L'Onde du Sud", to: "/admin/onde", icon: Radio },
 ] as const;
 
