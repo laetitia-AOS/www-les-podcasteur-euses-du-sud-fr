@@ -96,7 +96,7 @@ const PartageEvenement = ({ info, slug }: { info: InfoPartage; slug: string }) =
         <textarea readOnly value={texte} rows={8} className="mt-2 w-full border border-input bg-card p-2 text-sm" aria-label="Texte prêt à publier" />
         <button type="button" onClick={() => copier(texte, "Texte")} className={`${lienBtn} mt-2`}><Copy className="w-4 h-4" aria-hidden /> Copier le texte</button>
         <p className="mt-2 text-xs text-muted-foreground">
-          Astuce : sur LinkedIn ou Instagram, publiez la vignette avec ce texte, c'est ce qui donne le plus de visibilité.
+          Astuce : sur LinkedIn ou Instagram, publie la vignette avec ce texte, c'est ce qui donne le plus de visibilité.
         </p>
       </div>
     </section>
