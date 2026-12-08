@@ -208,6 +208,37 @@ export const nettoyerResultats = (brut: unknown): Resultat<{ email: string }> =>
   return { ok: true, donnees: { email } };
 };
 
+export type Reseau = {
+  nom: string; regions: string[]; ville: string | null; lien: string | null; relation: "anime" | "connait";
+  contact_nom: string | null; contact_email: string | null; contact_telephone: string | null;
+};
+
+/** Formulaire « Ajoute ton réseau » : le contact n'est demandé, et gardé, que pour la personne qui anime le réseau. */
+export const nettoyerReseau = (brut: unknown): Resultat<Reseau> => {
+  if (!estObjet(brut)) return { ok: false, erreur: "Formulaire illisible." };
+  const nom = nettoyerTexte(brut.nom, 160);
+  if (!nom) return { ok: false, erreur: "Indique le nom du réseau." };
+  const codes = REGIONS.map((r) => r.v);
+  const r = brut.regions;
+  if (!Array.isArray(r) || r.length === 0) return { ok: false, erreur: "Choisis au moins une région couverte par le réseau." };
+  if (!r.every((v) => typeof v === "string" && codes.includes(v))) return { ok: false, erreur: "Une région n'est pas dans la liste." };
+  const regions = [...new Set(r as string[])];
+  const lienBrut = typeof brut.lien === "string" ? brut.lien.trim() : "";
+  const lien = lienBrut ? nettoyerLien(lienBrut) : null;
+  if (lienBrut && !lien) return { ok: false, erreur: "Le lien doit être une adresse complète, qui commence par https://." };
+  const relation = brut.relation === "anime" || brut.relation === "connait" ? brut.relation : null;
+  if (!relation) return { ok: false, erreur: "Précise si tu animes ce réseau ou si tu le connais." };
+  const ville = nettoyerTexte(brut.ville, 120);
+  if (relation === "connait") return { ok: true, donnees: { nom, regions, ville, lien, relation, contact_nom: null, contact_email: null, contact_telephone: null } };
+  const contact_nom = nettoyerTexte(brut.contact_nom, 120);
+  const contact_email = nettoyerEmail(brut.contact_email);
+  const contact_telephone = nettoyerTelephone(brut.contact_telephone);
+  if (!contact_nom) return { ok: false, erreur: "Indique ton nom pour qu'on puisse te recontacter." };
+  if (!contact_email) return { ok: false, erreur: "Adresse e-mail invalide." };
+  if (contact_telephone === undefined) return { ok: false, erreur: "Numéro de téléphone invalide." };
+  return { ok: true, donnees: { nom, regions, ville, lien, relation, contact_nom, contact_email, contact_telephone } };
+};
+
 /** Paramètre ?reseau= : un identifiant simple, sinon rien. La base décide ensuite s'il correspond à un réseau connu. */
 export const relaisPropre = (x: unknown): string | null => {
   if (typeof x !== "string") return null;

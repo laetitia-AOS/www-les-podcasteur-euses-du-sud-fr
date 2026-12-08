@@ -63,6 +63,20 @@ BEGIN
   IF public.recensement_limite('x') THEN RAISE EXCEPTION 'ECHEC : empreinte mal formée acceptée'; END IF;
   IF EXISTS (SELECT 1 FROM public.recensement_empreintes WHERE empreinte = repeat('cd', 32)) THEN RAISE EXCEPTION 'ECHEC : vieille empreinte gardée'; END IF;
 
+  -- Ajoute ton réseau : toujours « en attente », contact gardé seulement pour « Je l'anime », pas de doublon, champs vérifiés
+  PERFORM public.recensement_signaler_reseau('{"nom":" <b>Collectif</b> signalé fictif ","regions":["bretagne","bretagne","corse"],"ville":"Rennes","lien":"https://exemple.test/collectif","relation":"anime","contact_nom":"Camille Essai","contact_email":" Camille@Exemple.test ","contact_telephone":"06 00 00 00 00"}');
+  PERFORM public.recensement_signaler_reseau('{"nom":"B COLLECTIF /B signalé fictif","regions":["bretagne"],"relation":"connait"}');
+  PERFORM public.recensement_signaler_reseau('{"nom":"Réseau connu fictif","regions":["guyane"],"relation":"connait","contact_nom":"Camille Essai","contact_email":"camille@exemple.test","statut":"partenaire","role":"co_porteur"}');
+  SELECT string_agg(concat_ws('|', nom, statut, role, relation, cardinality(regions), coalesce(contact_email, '-'), slug ~ '^[a-z0-9-]+-[0-9a-f]{6}$'), ' ; ' ORDER BY lower(nom)) INTO t
+    FROM public.recensement_reseaux WHERE nom ILIKE '%fictif' AND slug NOT LIKE 'test-%';
+  IF t <> 'b Collectif /b signalé fictif|en_attente|signale|anime|2|camille@exemple.test|t ; Réseau connu fictif|en_attente|signale|connait|1|-|t' THEN RAISE EXCEPTION 'ECHEC : réseaux signalés : %', t; END IF;
+  FOREACH t IN ARRAY ARRAY['{"nom":" "}', '{"regions":[]}', '{"regions":["atlantide"]}', '{"relation":"admin"}', '{"relation":"anime"}', '{"lien":"javascript:alert(1)"}',
+    '{"relation":"anime","contact_nom":"Camille","contact_email":"pas-une-adresse"}', '{"relation":"anime","contact_nom":"Camille","contact_email":"c@exemple.test","contact_telephone":"<script>"}'] LOOP
+    ok := false;
+    BEGIN PERFORM public.recensement_signaler_reseau('{"nom":"Réseau invalide fictif","regions":["corse"],"relation":"connait"}'::jsonb || t::jsonb); EXCEPTION WHEN raise_exception OR check_violation OR not_null_violation THEN ok := true; END;
+    IF NOT ok THEN RAISE EXCEPTION 'ECHEC : réseau invalide accepté : %', t; END IF;
+  END LOOP;
+
   UPDATE public.recensement_visibles SET statut = 'publie' WHERE email = 'camille@exemple.test' AND region = 'corse';
 
   -- Visiteur·ice sans compte : aucune table lisible ni modifiable, aucune fonction d'écriture ; seulement compteurs et listes publiques
@@ -84,6 +98,8 @@ BEGIN
   IF NOT ok THEN RAISE EXCEPTION 'ECHEC : recensement_inscrire_resultats appelable sans compte'; END IF;
   ok := false; BEGIN PERFORM public.recensement_limite(e); EXCEPTION WHEN insufficient_privilege THEN ok := true; END;
   IF NOT ok THEN RAISE EXCEPTION 'ECHEC : recensement_limite appelable sans compte'; END IF;
+  ok := false; BEGIN PERFORM public.recensement_signaler_reseau('{"nom":"Réseau pirate fictif","regions":["corse"],"relation":"connait"}'); EXCEPTION WHEN insufficient_privilege THEN ok := true; END;
+  IF NOT ok THEN RAISE EXCEPTION 'ECHEC : recensement_signaler_reseau appelable sans compte'; END IF;
 
   r := public.recensement_compteurs();
   IF (r->>'total')::int <> avant + 4 OR (r->'regions'->>'bretagne')::int < 4 OR r::text ~* 'exemple|collectif|fictif' THEN RAISE EXCEPTION 'ECHEC : compteurs : %', r; END IF;
@@ -91,6 +107,7 @@ BEGIN
   IF n <> 1 OR t ~* 'camille|exemple\.test"?,|06 00' OR t !~ 'corse' THEN RAISE EXCEPTION 'ECHEC : fiches publiques : % %', n, t; END IF;
   SELECT count(*), string_agg(to_jsonb(x)::text, '') INTO n, t FROM public.recensement_reseaux_publics() x WHERE x.nom LIKE 'Réseau %';
   IF n <> 1 OR t ~* 'contact|@|anime' THEN RAISE EXCEPTION 'ECHEC : réseaux publics : % %', n, t; END IF;
+  IF EXISTS (SELECT 1 FROM public.recensement_reseaux_publics() x WHERE x.nom ILIKE '%signalé fictif' OR x.nom = 'Réseau connu fictif') THEN RAISE EXCEPTION 'ECHEC : réseau en attente affiché'; END IF;
   RESET ROLE;
 
   -- Membre connecté·e sans rôle admin : aucune ligne lisible, aucune écriture, aucune fonction d'écriture
@@ -110,6 +127,8 @@ BEGIN
   IF NOT ok THEN RAISE EXCEPTION 'ECHEC : recensement_repondre appelable par un·e membre'; END IF;
   ok := false; BEGIN PERFORM public.recensement_rendre_visible(vis || '{"region":"corse"}'); EXCEPTION WHEN insufficient_privilege THEN ok := true; END;
   IF NOT ok THEN RAISE EXCEPTION 'ECHEC : recensement_rendre_visible appelable par un·e membre'; END IF;
+  ok := false; BEGIN PERFORM public.recensement_signaler_reseau('{"nom":"Réseau pirate fictif","regions":["corse"],"relation":"connait"}'); EXCEPTION WHEN insufficient_privilege THEN ok := true; END;
+  IF NOT ok THEN RAISE EXCEPTION 'ECHEC : recensement_signaler_reseau appelable par un·e membre'; END IF;
   IF (public.recensement_compteurs()->>'total')::int <> avant + 4 THEN RAISE EXCEPTION 'ECHEC : compteurs illisibles pour un·e membre'; END IF;
   RESET ROLE;
 

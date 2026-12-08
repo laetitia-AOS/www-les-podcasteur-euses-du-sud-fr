@@ -10,6 +10,7 @@ const links = [
   { label: "Studios", href: "/studios", match: ["/studios", "/annuaire/studios", "/annuaire/structures"] },
   { label: "Agenda", href: "/agenda", match: ["/evenements-podcast", "/evenement-podcast", "/proposer-evenement-podcast", "/agenda"] },
   { label: "L'Onde", href: "/onde", match: ["/onde"] },
+  { label: "On se compte", href: "/recensement", match: ["/recensement"] },
 ];
 
 const Navbar = () => {
@@ -30,7 +31,7 @@ const Navbar = () => {
       <div className={`${container} flex items-center justify-between h-16 md:h-[76px] gap-4`}>
         <Link to="/" className="flex items-center gap-3 min-h-[44px] shrink-0" aria-label="Les Podcasteur·euses du Sud, accueil">
           <img src={logoPds} alt="Logo des Podcasteur·euses du Sud" className="w-10 h-10 md:w-11 md:h-11 object-cover" width="44" height="44" />
-          <span className="title-section text-[17px] md:text-[20px] leading-none hidden min-[480px]:block">
+          <span className="title-section text-[17px] md:text-[20px] leading-none hidden min-[480px]:block lg:max-xl:hidden">
             Les Podcasteur·euses du Sud
           </span>
         </Link>
@@ -43,7 +44,7 @@ const Navbar = () => {
                 key={l.href}
                 to={l.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative px-3 min-h-[44px] inline-flex items-center text-[17px] font-semibold hover:text-primary ${
+                className={`relative px-3 min-h-[44px] inline-flex items-center whitespace-nowrap text-[17px] font-semibold hover:text-primary ${
                   active ? "after:absolute after:left-3 after:right-3 after:bottom-1 after:h-[3px] after:bg-accent" : ""
                 }`}
               >

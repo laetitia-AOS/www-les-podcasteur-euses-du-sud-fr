@@ -1,10 +1,13 @@
 // « On se compte » côté navigateur : envoi vers la fonction serveur et repères gardés dans le navigateur.
 // Les questions, les choix et les règles de vérification sont partagés avec le serveur.
 import { FunctionsHttpError } from "@supabase/supabase-js";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { CHAMP_PIEGE } from "../../supabase/functions/_shared/recensement";
+import { lireCompteurs } from "./recensementVitrine";
 
 export * from "../../supabase/functions/_shared/recensement";
+export * from "./recensementVitrine";
 
 /** Adresse de contact du site, pour faire supprimer ses coordonnées. */
 export const EMAIL_CONTACT = "podcastsdusud@gmail.com";
@@ -14,7 +17,7 @@ type Retour = { ok: true; orientation?: Orientation } | { ok: false; erreur: str
 
 /** Seul chemin d'écriture : la fonction serveur « recensement ». */
 export const envoyerRecensement = async (
-  action: "reponse" | "visible" | "resultats",
+  action: "reponse" | "visible" | "resultats" | "reseau",
   donnees: Record<string, unknown>,
   options: { reseau?: string | null; piege?: string } = {},
 ): Promise<Retour> => {
@@ -51,3 +54,42 @@ export const lireBrouillon = (): Brouillon => {
 export const garderBrouillon = (b: Brouillon) => {
   try { sessionStorage.setItem(CLE_BROUILLON, JSON.stringify(b)); } catch { /* stockage indisponible : sans effet */ }
 };
+
+/** Compteur en direct (total et par région) : relu chaque minute. Rien d'autre que des nombres ne sort de la base. */
+export const useCompteurs = () =>
+  useQuery({
+    queryKey: ["recensement", "compteurs"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("recensement_compteurs");
+      if (error) throw error;
+      return lireCompteurs(data);
+    },
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+
+export type PodcastRecense = { nom_podcast: string; lien_ecoute: string; region: string };
+/** Fiches publiées : nom du podcast, lien d'écoute et région seulement. */
+export const usePodcastsRecenses = () =>
+  useQuery({
+    queryKey: ["recensement", "visibles"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("recensement_visibles_publics");
+      if (error) throw error;
+      return (data || []) as PodcastRecense[];
+    },
+    staleTime: 60_000,
+  });
+
+export type ReseauPublic = { nom: string; regions: string[]; ville: string | null; lien: string | null; role: "co_porteur" | "partenaire" | "signale"; logo: string | null };
+/** Réseaux signalés ou partenaires : jamais de contact. */
+export const useReseaux = () =>
+  useQuery({
+    queryKey: ["recensement", "reseaux"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("recensement_reseaux_publics");
+      if (error) throw error;
+      return (data || []) as ReseauPublic[];
+    },
+    staleTime: 60_000,
+  });

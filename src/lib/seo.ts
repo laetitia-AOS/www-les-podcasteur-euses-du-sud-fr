@@ -20,6 +20,7 @@ export const PAGES = {
   studiosMarseille: "/studio-podcast-marseille",
   formation: "/formation-podcast",
   kitPartenaires: "/kit-partenaires",
+  recensement: "/recensement",
 } as const;
 
 type FicheLien = { id: string; slug?: string | null; type_profil?: string | null; nom_podcast?: string | null };

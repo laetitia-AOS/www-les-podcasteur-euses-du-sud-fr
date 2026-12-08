@@ -1,9 +1,9 @@
-// « On se compte » : seul chemin d'écriture du recensement (réponse anonyme, « Être visible », « Recevoir les résultats »).
+// « On se compte » : seul chemin d'écriture du recensement (réponse anonyme, « Être visible », « Recevoir les résultats », « Ajoute ton réseau »).
 // Chaque champ est vérifié ici (listes de _shared/recensement.ts) puis par les contraintes de la base.
 // Aucune donnée sur la personne n'est gardée avec une réponse : ni adresse réseau, ni navigateur, ni compte.
 // La limite d'envois s'appuie sur une empreinte brouillée (sel + jour + formulaire + connexion), rangée à part et effacée après 24 h.
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
-import { CHAMP_PIEGE, nettoyerReponse, nettoyerResultats, nettoyerVisible, relaisPropre } from "../_shared/recensement.ts";
+import { CHAMP_PIEGE, nettoyerReponse, nettoyerReseau, nettoyerResultats, nettoyerVisible, relaisPropre } from "../_shared/recensement.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +18,7 @@ const sha256 = async (s: string) => {
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 };
 
-const ACTIONS = ["reponse", "visible", "resultats"] as const;
+const ACTIONS = ["reponse", "visible", "resultats", "reseau"] as const;
 type Action = (typeof ACTIONS)[number];
 
 Deno.serve(async (req) => {
@@ -42,7 +42,8 @@ Deno.serve(async (req) => {
   const piege = body[CHAMP_PIEGE];
   if (piege !== undefined && piege !== null && piege !== "") return json({ ok: true, orientation: "aucun" });
 
-  const propre = action === "reponse" ? nettoyerReponse(donnees) : action === "visible" ? nettoyerVisible(donnees) : nettoyerResultats(donnees);
+  const propre = action === "reponse" ? nettoyerReponse(donnees) : action === "visible" ? nettoyerVisible(donnees)
+    : action === "reseau" ? nettoyerReseau(donnees) : nettoyerResultats(donnees);
   if (propre.ok === false) return refus(propre.erreur);
 
   const sel = Deno.env.get("STATS_SEL");
@@ -73,6 +74,11 @@ Deno.serve(async (req) => {
     if (error) return echec(error);
     const r = (data || {}) as { orientation?: string; reseau_nom?: string | null; reseau_lien?: string | null };
     return json({ ok: true, orientation: r.orientation || "aucun", reseau_nom: r.reseau_nom ?? null, reseau_lien: r.reseau_lien ?? null });
+  }
+  if (action === "reseau") {
+    // Toujours « en attente » : rien n'est affiché avant la validation d'un·e admin, et le contact n'est jamais renvoyé.
+    const { error } = await admin.rpc("recensement_signaler_reseau", { _d: propre.donnees });
+    return error ? echec(error) : json({ ok: true });
   }
   const { error } = await admin.rpc("recensement_inscrire_resultats", { _email: (propre.donnees as { email: string }).email, _consentement: true });
   return error ? echec(error) : json({ ok: true });

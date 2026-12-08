@@ -67,6 +67,7 @@ const FormationPodcast = lazy(() => import("./pages/FormationPodcast"));
 const KitPartenaires = lazy(() => import("./pages/KitPartenaires"));
 const AdminKitPartenaires = lazy(() => import("./pages/AdminKitPartenaires"));
 const RecensementQuestionnaire = lazy(() => import("./pages/RecensementQuestionnaire"));
+const Recensement = lazy(() => import("./pages/Recensement"));
 
 const queryClient = new QueryClient();
 
@@ -117,8 +118,7 @@ const App = () => (
             <Route path={PAGE_STUDIOS_MARSEILLE.chemin} element={<StudiosVille />} />
             <Route path="/formation-podcast" element={<FormationPodcast />} />
             <Route path="/recensement/questionnaire" element={<RecensementQuestionnaire />} />
-            {/* En attendant la page de présentation (lot 2) : le lien partagé /recensement mène au questionnaire */}
-            <Route path="/recensement" element={<KeepRedirect to="/recensement/questionnaire" />} />
+            <Route path="/recensement" element={<Recensement />} />
             <Route path="/structures/:slug" element={<StructureEcoProfile />} />
             <Route path="/adherer" element={<Adhesion />} />
             <Route path="/partenaires" element={<Partenaires />} />

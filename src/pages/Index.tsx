@@ -10,6 +10,7 @@ import HomeAgenda from "@/components/home/HomeAgenda";
 import HomePresse from "@/components/home/HomePresse";
 import HomeReseau from "@/components/home/HomeReseau";
 import HomeOnde from "@/components/home/HomeOnde";
+import HomeRecensement from "@/components/home/HomeRecensement";
 import { useHomeProfiles, useUpcomingEvents } from "@/components/home/useHomeData";
 import { useLatestEpisodes, useRecentEpisodes } from "@/lib/episodes";
 
@@ -32,6 +33,7 @@ const Index = () => {
       <Navbar />
       <main>
         <HomeHero profiles={profiles} latest={latest} />
+        <HomeRecensement />
         <HomeEpisodes episodes={recent} fallback={podcasts} loading={recentLoading} />
         <HomePhotos />
         <HomeQuiCherche profiles={profiles} />

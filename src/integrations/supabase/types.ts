@@ -2861,6 +2861,7 @@ export type Database = {
           ville: string
         }[]
       }
+      recensement_signaler_reseau: { Args: { _d: Json }; Returns: undefined }
       recensement_texte: { Args: { _max: number; _t: string }; Returns: string }
       recensement_visibles_publics: {
         Args: Record<PropertyKey, never>
