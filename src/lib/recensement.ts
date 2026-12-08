@@ -7,7 +7,7 @@ import { CHAMP_PIEGE } from "../../supabase/functions/_shared/recensement";
 export * from "../../supabase/functions/_shared/recensement";
 
 /** Adresse de contact du site, pour faire supprimer ses coordonnées. */
-export const EMAIL_CONTACT = "contact@podcasteusesdusud.fr";
+export const EMAIL_CONTACT = "podcastsdusud@gmail.com";
 
 export type Orientation = { orientation: "pds" | "outremer" | "reseau" | "aucun"; reseau_nom: string | null; reseau_lien: string | null };
 type Retour = { ok: true; orientation?: Orientation } | { ok: false; erreur: string };
