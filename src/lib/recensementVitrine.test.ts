@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { REGIONS, nettoyerReseau } from "../../supabase/functions/_shared/recensement";
 import {
-  FAQ_RECENSEMENT, SEO_RECENSEMENT, corpsRobots, libelleRegions, lignesTableau, lireCompteurs, maxCarte, niveauCarte, pageRobots,
+  FAQ_RECENSEMENT, SEO_RECENSEMENT, PHRASE_APPEL, compteurVisible, corpsRobots, libelleRegions, lireSeuil, lignesTableau, lireCompteurs, maxCarte, niveauCarte, pageRobots,
   regionsRepresentees, texteRegions, texteReponses,
 } from "./recensementVitrine";
 import { CARTE_REGIONS } from "../components/recensement/carteFrance";
@@ -109,6 +109,25 @@ describe("recensement : page lisible sans JavaScript", () => {
     for (const f of FAQ_RECENSEMENT) expect(h).toContain(f.q.replace(/"/g, "&quot;"));
     expect(h).toContain('<a href="/recensement/questionnaire">Je réponds</a>');
     expect(h).toContain('<script type="module"');
+  });
+
+  it("sous 50 réponses, aucun total : une phrase d'appel à la place, la carte et le tableau restent", () => {
+    expect(compteurVisible(49)).toBe(false);
+    expect(compteurVisible(50)).toBe(true);
+    expect(compteurVisible(12, 10)).toBe(true);
+    expect(compteurVisible(0, 0)).toBe(true);
+    const h = corpsRobots(lireCompteurs({ total: 49, regions: { bretagne: 12 } }));
+    expect(h).not.toContain("49");
+    expect(h).not.toContain("région représentée");
+    expect(h).toContain(PHRASE_APPEL);
+    expect(h).toContain('<th scope="row">Bretagne</th><td>12</td>');
+    expect(corpsRobots(lireCompteurs({ total: 49, regions: {} }), 40)).toContain("<strong>49 réponses</strong>");
+  });
+
+  it("le seuil vient des réglages, 50 par défaut", () => {
+    expect(lireSeuil({ seuil: 120 })).toBe(120);
+    expect(lireSeuil({ seuil: 0 })).toBe(0);
+    for (const brut of [null, {}, { seuil: "12" }, { seuil: -1 }, { seuil: 2.5 }]) expect(lireSeuil(brut)).toBe(50);
   });
 
   it("omet les chiffres quand la base n'a pas répondu, sans rien inventer", () => {

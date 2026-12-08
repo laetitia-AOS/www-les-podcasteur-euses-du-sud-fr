@@ -1610,6 +1610,7 @@ export type Database = {
           message_ferme: string
           modifie_par: string | null
           ouvert: boolean
+          seuil_compteur: number
           updated_at: string
         }
         ComputedFields: never
@@ -1618,6 +1619,7 @@ export type Database = {
           message_ferme?: string
           modifie_par?: string | null
           ouvert?: boolean
+          seuil_compteur?: number
           updated_at?: string
         }
         Update: {
@@ -1625,6 +1627,7 @@ export type Database = {
           message_ferme?: string
           modifie_par?: string | null
           ouvert?: boolean
+          seuil_compteur?: number
           updated_at?: string
         }
         Relationships: []
@@ -2904,7 +2907,12 @@ export type Database = {
         Returns: undefined
       }
       recensement_admin_reglages: {
-        Args: { _lien_outremer: string; _message: string; _ouvert: boolean }
+        Args: {
+          _lien_outremer: string
+          _message: string
+          _ouvert: boolean
+          _seuil: number
+        }
         Returns: undefined
       }
       recensement_admin_reseau: {

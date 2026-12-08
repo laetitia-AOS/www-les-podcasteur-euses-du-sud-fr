@@ -1,26 +1,26 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
-import CarteRecensement from "@/components/recensement/CarteRecensement";
+import { CarteDetail, CarteMetropole } from "@/components/recensement/CarteRecensement";
+import EnteteRecensement from "@/components/recensement/EnteteRecensement";
+import PiedRecensement from "@/components/recensement/PiedRecensement";
+import { lecteurDiscret } from "@/components/PlayerBar";
+import { usePlayer } from "@/contexts/PlayerContext";
+import { useEtatRecensement } from "@/lib/recensementAdmin";
 import FormReseau from "@/components/recensement/FormReseau";
-import MentionDonnees from "@/components/recensement/MentionDonnees";
-import { btnListen, btnPrimary, btnSecondary, container, h1Ligne, linkUnderline } from "@/lib/pds";
+import { btnListen, btnSecondary, container, h1Ligne, linkUnderline } from "@/lib/pds";
 import { PAGES, breadcrumbLd } from "@/lib/seo";
 import {
-  CHEMIN_QUESTIONNAIRE, FAQ_RECENSEMENT, GROUPES_REGIONS, POURQUOI_RECENSEMENT, REGIONS, SEO_RECENSEMENT, SIGNATURE_RECENSEMENT,
-  SOUS_TITRE_RECENSEMENT, TITRE_RECENSEMENT, faqRecensementLd, libelleRegions, regionsRepresentees, relaisPropre, texteRegions,
+  CHEMIN_QUESTIONNAIRE, FAQ_RECENSEMENT, GROUPES_REGIONS, PHRASE_APPEL, POURQUOI_RECENSEMENT, REGIONS, SEO_RECENSEMENT, SIGNATURE_RECENSEMENT,
+  SOUS_TITRE_RECENSEMENT, TITRE_RECENSEMENT, compteurVisible, faqRecensementLd, libelleRegions, lienSur, logoSur, regionsRepresentees, relaisPropre, texteRegions,
   texteReponses, useCompteurs, usePodcastsRecenses, useReseaux, type ReseauPublic,
 } from "@/lib/recensement";
 
-const section = "mt-16 md:mt-24 pt-8 border-t-2 border-encre";
-const h2 = "title-section text-[36px] sm:text-[52px]";
+const bande = "py-16 md:py-24";
+const repere = "font-mono text-[13px] uppercase tracking-[0.08em]";
+const h2 = "title-section text-[38px] sm:text-[56px]";
+const btnRepondre = `${btnListen} min-h-[56px] px-9 text-[18px]`;
 const MENTION = { co_porteur: "Co-porteur du recensement", partenaire: "Partenaire du recensement", signale: "" } as const;
-
-/** Le logo d'un réseau n'est affiché que s'il vient du site ou d'une adresse https. */
-const logoSur = (logo?: string | null) => (logo && (/^\/[^/]/.test(logo) || /^https:\/\//.test(logo)) ? logo : null);
-const lienSur = (lien?: string | null) => (lien && /^https?:\/\//i.test(lien) ? lien : null);
 
 /** Logo d'un réseau, ou son nom dans le même cadre tant qu'aucun logo n'est déposé. */
 const Blason = ({ r, grand = false }: { r: ReseauPublic; grand?: boolean }) => {
@@ -38,7 +38,7 @@ const NomReseau = ({ r }: { r: ReseauPublic }) => {
   return lien ? <a href={lien} target="_blank" rel="noopener noreferrer" className={linkUnderline}>{r.nom}</a> : <span className="font-bold">{r.nom}</span>;
 };
 
-/** /recensement : page de présentation de « On se compte », avec le compteur, la carte, les podcasts recensés et les réseaux. */
+/** /recensement : l'appel à répondre et la carte d'abord, puis le plaidoyer, les podcasts recensés, les réseaux et les questions fréquentes. */
 const Recensement = () => {
   const [params] = useSearchParams();
   const relais = relaisPropre(params.get("reseau"));
@@ -46,7 +46,27 @@ const Recensement = () => {
   const { data: compteurs, isError: sansCompteurs } = useCompteurs();
   const { data: podcasts = [] } = usePodcastsRecenses();
   const { data: reseaux = [] } = useReseaux();
+  const { data: etat, isError: sansEtat } = useEtatRecensement();
   const [formOuvert, setFormOuvert] = useState(false);
+  const [actif, setActif] = useState<string | null>(null);
+
+  // Le total ne s'affiche qu'à partir du seuil réglé dans l'admin ; en attendant, une phrase d'appel. La carte, elle, est toujours là.
+  const seuilConnu = etat || sansEtat;
+  const avecChiffre = !!compteurs && !!etat && compteurVisible(compteurs.total, etat.seuil);
+  const enAttente = !sansCompteurs && (!compteurs || !seuilConnu);
+
+  // Sur téléphone, « Je réponds » reste à portée de pouce dès que le bouton du haut sort de l'écran (au-dessus du lecteur s'il est affiché).
+  const boutonHaut = useRef<HTMLAnchorElement>(null);
+  const [barre, setBarre] = useState(false);
+  useEffect(() => {
+    const el = boutonHaut.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const o = new IntersectionObserver(([e]) => setBarre(!e.isIntersecting));
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  const { playing, current } = usePlayer();
+  const lecteurAffiche = !lecteurDiscret(PAGES.recensement) || playing || current > 0;
 
   const porteurs = reseaux.filter((r) => r.role === "co_porteur");
   const partenaires = reseaux.filter((r) => r.role === "partenaire");
@@ -63,63 +83,65 @@ const Recensement = () => {
   return (
     <>
       <SEOHead title={SEO_RECENSEMENT.title} description={SEO_RECENSEMENT.description} path={PAGES.recensement} image={SEO_RECENSEMENT.image} jsonLd={jsonLd} />
-      <Navbar />
-      <main className="min-h-screen pt-16 md:pt-[76px] pb-20">
-        <div className={`${container} pt-10 md:pt-14`}>
-          <h1 className="title-page text-[64px] sm:text-[112px] lg:text-[136px]">
-            <span className="block">{TITRE_RECENSEMENT}</span>
-            <span className="sr-only"> – </span>
-            <span className={h1Ligne}>{SOUS_TITRE_RECENSEMENT}</span>
-          </h1>
-          <p className="mt-6 text-lg max-w-[62ch]">{SIGNATURE_RECENSEMENT}</p>
-          {(porteurs.length > 0 || partenaires.length > 0) && (
-            <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-5">
-              {porteurs.length > 0 && (
-                <ul className="flex flex-wrap items-center gap-3" aria-label="Co-porteurs du recensement">
-                  {porteurs.map((r) => <li key={r.nom}><Blason r={r} grand /></li>)}
-                </ul>
+      <EnteteRecensement relais={relais} />
+      <main className="min-h-screen">
+        {/* 1. Titre, appel et carte : visibles ensemble dès le premier écran sur ordinateur */}
+        <div className={`${container} pt-8 md:pt-12 pb-16 md:pb-24`}>
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-12 lg:gap-16 items-start">
+            <div>
+              <h1 className="title-page text-[68px] sm:text-[112px] lg:text-[104px] xl:text-[128px]">
+                <span className="block">{TITRE_RECENSEMENT}</span>
+                <span className="sr-only"> – </span>
+                <span className={h1Ligne}>{SOUS_TITRE_RECENSEMENT}</span>
+              </h1>
+              <p className="mt-6 text-[17px] sm:text-lg leading-relaxed max-w-[52ch]">{SIGNATURE_RECENSEMENT}</p>
+
+              <div className="mt-9 border-l-[6px] border-accent pl-5 sm:pl-6 min-h-[84px] flex flex-col justify-center" aria-live="polite">
+                {avecChiffre && compteurs ? (
+                  <>
+                    <p className="title-page text-[64px] sm:text-[88px] text-primary">{texteReponses(compteurs.total)}</p>
+                    <p className={`mt-3 ${repere}`}>{texteRegions(regionsRepresentees(compteurs))}</p>
+                  </>
+                ) : !enAttente ? (
+                  <p className="title-section text-[30px] sm:text-[38px] max-w-[16ch]">{PHRASE_APPEL}</p>
+                ) : null}
+              </div>
+              <Link ref={boutonHaut} to={versQuestionnaire} className={`${btnRepondre} mt-8 w-full sm:w-auto`}>Je réponds</Link>
+              <p className={`mt-4 ${repere} text-muted-foreground`}>Anonyme · 8 à 9 minutes</p>
+            </div>
+
+            <section aria-labelledby="rec-carte">
+              <h2 id="rec-carte" className={`${repere} pb-3 mb-4 border-b-2 border-encre`}>Les réponses, région par région</h2>
+              {compteurs ? (
+                <CarteMetropole compteurs={compteurs} actif={actif} setActif={setActif} />
+              ) : (
+                <p className="text-muted-foreground min-h-[320px]">{sansCompteurs ? "La carte ne peut pas être affichée pour le moment. Le questionnaire, lui, fonctionne." : "Chargement de la carte…"}</p>
               )}
-              {partenaires.length > 0 && (
-                <ul className="flex flex-wrap items-center gap-3" aria-label="Partenaires du recensement">
-                  {partenaires.map((r) => <li key={r.nom}><Blason r={r} /></li>)}
-                </ul>
-              )}
+            </section>
+          </div>
+
+          {compteurs && (
+            <div className="mt-12 md:mt-16">
+              <CarteDetail compteurs={compteurs} actif={actif} setActif={setActif} />
             </div>
           )}
+        </div>
 
-          {/* 1. Compteur en direct */}
-          <section aria-labelledby="rec-compteur" className="mt-10 md:mt-14 bg-primary text-primary-foreground border-2 border-encre p-6 sm:p-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-            <div>
-              <h2 id="rec-compteur" className="font-mono text-sm uppercase tracking-wide text-primary-foreground">Le compteur, en direct</h2>
-              <p className="mt-3 title-page text-[72px] sm:text-[120px]" aria-live="polite">
-                {compteurs ? texteReponses(compteurs.total) : sansCompteurs ? "—" : "…"}
-              </p>
-              {compteurs && <p className="mt-3 font-mono text-[15px] sm:text-[17px]">{texteRegions(regionsRepresentees(compteurs))}</p>}
-              {sansCompteurs && <p className="mt-3 text-[15px]">Le compteur ne répond pas pour le moment. Le questionnaire, lui, fonctionne.</p>}
+        {/* 2. Pourquoi */}
+        <section aria-labelledby="rec-pourquoi" className={`${bande} bg-encre text-surface`}>
+          <div className={`${container} grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-8 lg:gap-16`}>
+            <h2 id="rec-pourquoi" className={`${h2} text-accent max-w-[12ch]`}>Pourquoi ce recensement</h2>
+            <div className="max-w-[62ch] space-y-6">
+              {POURQUOI_RECENSEMENT.map((p, i) => (
+                <p key={p.slice(0, 24)} className={i === 0 ? "text-[20px] sm:text-[23px] leading-[1.5] font-medium" : "text-[18px] sm:text-[19px] leading-[1.65]"}>{p}</p>
+              ))}
             </div>
-            <Link to={versQuestionnaire} className={`${btnListen} min-h-[56px] px-8 text-[18px]`}>Je réponds</Link>
-          </section>
+          </div>
+        </section>
 
-          {/* 2. Pourquoi */}
-          <section aria-labelledby="rec-pourquoi" className={section}>
-            <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-6 lg:gap-16">
-              <h2 id="rec-pourquoi" className={h2}>Pourquoi ce recensement</h2>
-              <div className="space-y-5 text-[18px] sm:text-[19px] leading-relaxed max-w-[65ch]">
-                {POURQUOI_RECENSEMENT.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}
-              </div>
-            </div>
-          </section>
-
-          {/* 3. Carte */}
-          <section aria-labelledby="rec-carte" className={section}>
-            <h2 id="rec-carte" className={h2}>Les réponses, région par région</h2>
-            <div className="mt-8">
-              {compteurs ? <CarteRecensement compteurs={compteurs} /> : <p className="text-muted-foreground">{sansCompteurs ? "La carte ne peut pas être affichée pour le moment." : "Chargement de la carte…"}</p>}
-            </div>
-          </section>
-
-          {/* 4. Podcasts recensés */}
-          <section aria-labelledby="rec-podcasts" className={section}>
+        {/* 3. Podcasts recensés */}
+        <section aria-labelledby="rec-podcasts" className={bande}>
+          <div className={container}>
             <h2 id="rec-podcasts" className={h2}>Les podcasts recensés</h2>
             {parRegion.length === 0 ? (
               <p className="mt-6 text-[17px] max-w-[60ch]">Les premiers podcasts apparaissent ici dès que l'équipe a relu les fiches de celles et ceux qui ont choisi d'être visibles.</p>
@@ -142,15 +164,17 @@ const Recensement = () => {
                 ))}
               </div>
             )}
-          </section>
+          </div>
+        </section>
 
-          {/* 5. Réseaux */}
-          <section aria-labelledby="rec-reseaux" className={section}>
-            <h2 id="rec-reseaux" className={h2}>Les réseaux de podcasteurs en France</h2>
+        {/* 4. Réseaux */}
+        <section aria-labelledby="rec-reseaux" className={`${bande} bg-surface border-y-2 border-encre`}>
+          <div className={container}>
+            <h2 id="rec-reseaux" className={`${h2} max-w-[18ch]`}>Les réseaux de podcasteurs en France</h2>
             {[...porteurs, ...partenaires].length > 0 && (
               <ul className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {[...porteurs, ...partenaires].map((r) => (
-                  <li key={r.nom} className="border-2 border-encre bg-surface p-5 flex flex-col gap-4">
+                  <li key={r.nom} className="border-2 border-encre bg-background p-5 flex flex-col gap-4">
                     <Blason r={r} />
                     <div>
                       <p className="font-mono text-[13px] uppercase tracking-wide text-accent-text">{MENTION[r.role]}</p>
@@ -178,34 +202,50 @@ const Recensement = () => {
                 Tu animes ou tu connais un réseau de podcasteurs ? Ajoute-le
               </button>
               {formOuvert && (
-                <div id="rec-form-reseau" className="mt-5 border-2 border-encre bg-surface p-5 sm:p-7 max-w-[760px]">
+                <div id="rec-form-reseau" className="mt-5 border-2 border-encre bg-background p-5 sm:p-7 max-w-[760px]">
                   <FormReseau />
                 </div>
               )}
             </div>
-          </section>
+          </div>
+        </section>
 
-          {/* Questions fréquentes */}
-          <section aria-labelledby="rec-faq" className={section}>
-            <h2 id="rec-faq" className={h2}>Questions fréquentes</h2>
-            <dl className="mt-6 max-w-[75ch]">
+        {/* 5. Questions fréquentes */}
+        <section aria-labelledby="rec-faq" className={bande}>
+          <div className={`${container} grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-6 lg:gap-16`}>
+            <h2 id="rec-faq" className={`${h2} max-w-[10ch]`}>Questions fréquentes</h2>
+            <dl className="max-w-[68ch] border-t-2 border-encre">
               {FAQ_RECENSEMENT.map((f) => (
-                <div key={f.q} className="border-b border-filet py-5">
-                  <dt className="font-bold text-[19px]">{f.q}</dt>
+                <div key={f.q} className="border-b border-filet py-6">
+                  <dt className="font-bold text-[19px] sm:text-[20px] leading-snug">{f.q}</dt>
                   <dd className="mt-2 text-[17px] leading-relaxed">{f.a}</dd>
                 </div>
               ))}
             </dl>
-          </section>
-
-          {/* 6. Bouton et mention données */}
-          <div className="mt-14 md:mt-20">
-            <Link to={versQuestionnaire} className={`${btnPrimary} min-h-[56px] px-8 text-[18px]`}>Je réponds</Link>
           </div>
-          <MentionDonnees />
+        </section>
+
+        {/* 6. Bouton final et mention données */}
+        <section aria-label="Répondre au questionnaire" className="bg-primary text-primary-foreground py-14 md:py-20">
+          <div className={`${container} flex flex-wrap items-end justify-between gap-x-12 gap-y-8`}>
+            <p>
+              <span className="block title-page text-[56px] sm:text-[96px]">{TITRE_RECENSEMENT}</span>
+              <span className="block mt-3 text-[19px] sm:text-[22px] font-semibold">{SOUS_TITRE_RECENSEMENT}</span>
+            </p>
+            <Link to={versQuestionnaire} className={`${btnRepondre} w-full sm:w-auto`}>Je réponds</Link>
+          </div>
+        </section>
+        <div className={`${container} pb-28 md:pb-16`}>
+          <PiedRecensement />
         </div>
       </main>
-      <Footer />
+
+      {/* Téléphone : « Je réponds » fixé en bas dès que le bouton du haut n'est plus à l'écran */}
+      {barre && (
+        <div className={`md:hidden print:hidden fixed inset-x-0 z-40 bg-background border-t-2 border-encre px-5 py-3 ${lecteurAffiche ? "bottom-[132px]" : "bottom-0"}`}>
+          <Link to={versQuestionnaire} className={`${btnListen} w-full min-h-[52px] text-[17px]`}>Je réponds</Link>
+        </div>
+      )}
     </>
   );
 };

@@ -9,6 +9,10 @@ import { lireCompteurs } from "./recensementVitrine";
 export * from "../../supabase/functions/_shared/recensement";
 export * from "./recensementVitrine";
 
+/** Le logo d'un réseau n'est affiché que s'il vient du site ou d'une adresse https. */
+export const logoSur = (logo?: string | null) => (logo && (/^\/[^/]/.test(logo) || /^https:\/\//.test(logo)) ? logo : null);
+export const lienSur = (lien?: string | null) => (lien && /^https?:\/\//i.test(lien) ? lien : null);
+
 /** Adresse de contact du site, pour faire supprimer ses coordonnées. */
 export const EMAIL_CONTACT = "podcastsdusud@gmail.com";
 

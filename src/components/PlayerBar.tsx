@@ -8,6 +8,9 @@ import { formatClock } from "@/lib/pds";
 // Pages privées : le lecteur vide n'y est pas affiché (un épisode en cours, lui, reste visible).
 const PRIVE = [/^\/admin/, /^\/mon-espace/, /^\/mon-podcast/, /^\/espace-membre/, /^\/espace-podcasteur/, /^\/reset-password/];
 
+// Recensement « On se compte » (national, co-porté) : le lecteur n'y apparaît que si une écoute a commencé.
+export const lecteurDiscret = (pathname: string) => /^\/recensement(\/|$)/.test(pathname);
+
 const ctrl = "w-11 h-11 inline-flex items-center justify-center hover:text-accent disabled:opacity-40 disabled:hover:text-surface";
 
 /** Lecteur fixé en bas de toutes les pages publiques : il continue de jouer pendant la navigation. */
@@ -26,7 +29,7 @@ const PlayerBar = () => {
     fetchWelcomeEpisode().then((ep) => { if (ep) load(ep); }).catch(() => {});
   }, [isAdmin, load]);
 
-  if (isAdmin || (!episode && prive)) return null;
+  if (isAdmin || (!episode && prive) || (lecteurDiscret(pathname) && !playing && !(current > 0))) return null;
 
   const podcastHref = episode ? episode.href || `/ecouter/${episode.podcastSlug || episode.podcastId}` : "/ecouter";
 

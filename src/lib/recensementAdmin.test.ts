@@ -114,7 +114,8 @@ describe("recensement admin : réglages et logos", () => {
   it("questionnaire ouvert par défaut, message de fermeture jamais vide", () => {
     expect(lireEtat(null)).toMatchObject({ ouvert: true });
     expect(lireEtat({ ouvert: false, message: " " }).message).toMatch(/fermé/);
-    expect(lireEtat({ ouvert: false, message: "Clos le 31 mars." })).toEqual({ ouvert: false, message: "Clos le 31 mars." });
+    expect(lireEtat({ ouvert: false, message: "Clos le 31 mars." })).toEqual({ ouvert: false, message: "Clos le 31 mars.", seuil: 50 });
+    expect(lireEtat({ ouvert: true, message: "x", seuil: 80 }).seuil).toBe(80);
   });
 
   it("nettoie un SVG : scripts, actions, commentaires et liens externes retirés", () => {

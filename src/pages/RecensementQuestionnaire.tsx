@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import EnteteRecensement from "@/components/recensement/EnteteRecensement";
+import PiedRecensement from "@/components/recensement/PiedRecensement";
 import SEOHead from "@/components/SEOHead";
 import { ChoiceList, field, hintCls, labelCls, Req } from "@/components/adherer/fields";
 import { btnPrimary, btnSecondary } from "@/lib/pds";
@@ -15,7 +15,6 @@ import { useEtatRecensement } from "@/lib/recensementAdmin";
 import { ChampPiege, ChoixUnique } from "@/components/recensement/champs";
 import EcranFin, { SuitesFin } from "@/components/recensement/EcranFin";
 import Partage from "@/components/recensement/Partage";
-import MentionDonnees from "@/components/recensement/MentionDonnees";
 
 const NB = ETAPES.length;
 const OUI_NON = [{ v: "oui", l: "Oui" }, { v: "non", l: "Non" }] as const;
@@ -165,8 +164,8 @@ const RecensementQuestionnaire = () => {
   return (
     <>
       <SEOHead title={PAGES_SEO.recensementQuestionnaire.title} description={PAGES_SEO.recensementQuestionnaire.description} path={CHEMIN_QUESTIONNAIRE} noindex />
-      <Navbar />
-      <main className="min-h-screen pt-16 md:pt-[76px] pb-20">
+      <EnteteRecensement relais={relais} />
+      <main className="min-h-screen pb-20">
         <div ref={zone} className="mx-auto w-full max-w-[760px] px-5 sm:px-8 pt-10 md:pt-14">
           <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">On se compte · Le recensement du podcast indépendant</p>
 
@@ -253,10 +252,9 @@ const RecensementQuestionnaire = () => {
             </form>
           )}
 
-          <MentionDonnees />
+          <PiedRecensement />
         </div>
       </main>
-      <Footer />
     </>
   );
 };

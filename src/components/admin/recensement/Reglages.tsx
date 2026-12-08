@@ -18,10 +18,12 @@ const Formulaire = ({ etat, lienInitial }: { etat: EtatRecensement; lienInitial:
   const [ouvert, setOuvert] = useState(etat.ouvert);
   const [message, setMessage] = useState(etat.message);
   const [lien, setLien] = useState(lienInitial);
+  const [seuil, setSeuil] = useState(String(etat.seuil));
+  const seuilOk = /^\d{1,6}$/.test(seuil.trim()) && Number(seuil) <= 100000;
 
   const enregistrer = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("recensement_admin_reglages", { _ouvert: ouvert, _message: message, _lien_outremer: lien.trim() });
+      const { error } = await supabase.rpc("recensement_admin_reglages", { _ouvert: ouvert, _message: message, _lien_outremer: lien.trim(), _seuil: Number(seuil) });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -55,7 +57,17 @@ const Formulaire = ({ etat, lienInitial }: { etat: EtatRecensement; lienInitial:
         <p className="text-sm text-muted-foreground">Proposé aux personnes d'Outre-mer après « Être visible », et affiché dans la liste des réseaux.</p>
       </fieldset>
 
-      <button type="submit" className={btnPrimary} disabled={enregistrer.isPending || !message.trim()}>
+      <fieldset className="border-2 border-encre bg-surface p-5 space-y-2">
+        <legend className="font-display font-black text-xl px-2">Compteur public</legend>
+        <Label htmlFor="rg-seuil">Afficher le nombre de réponses à partir de</Label>
+        <div className="flex items-center gap-3">
+          <Input id="rg-seuil" type="number" inputMode="numeric" min={0} max={100000} step={1} value={seuil} onChange={(e) => setSeuil(e.target.value)} className="w-32 font-mono" required aria-invalid={!seuilOk} />
+          <span>réponses</span>
+        </div>
+        <p className="text-sm text-muted-foreground">En dessous, la page du recensement et le bandeau de l'accueil montrent une phrase d'appel à la place du chiffre. La carte, elle, se remplit dès la première réponse. Mets 0 pour toujours afficher le chiffre.</p>
+      </fieldset>
+
+      <button type="submit" className={btnPrimary} disabled={enregistrer.isPending || !message.trim() || !seuilOk}>
         {enregistrer.isPending && <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden />}
         Enregistrer les réglages
       </button>
@@ -63,7 +75,7 @@ const Formulaire = ({ etat, lienInitial }: { etat: EtatRecensement; lienInitial:
   );
 };
 
-/** Réglages : ouverture du questionnaire et lien du co-porteur d'Outre-mer. La base refuse toute modification qui ne vient pas d'un·e admin. */
+/** Réglages : ouverture du questionnaire, seuil d'affichage du compteur et lien du co-porteur d'Outre-mer. La base refuse toute modification qui ne vient pas d'un·e admin. */
 const Reglages = () => {
   const { data: etat, isLoading: c1, isError: e1 } = useEtatRecensement();
   const { data: reseaux, isLoading: c2, isError: e2 } = useReseauxAdmin();

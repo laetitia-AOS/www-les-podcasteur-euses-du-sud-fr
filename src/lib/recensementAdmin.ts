@@ -1,5 +1,6 @@
 // « On se compte » côté administration : lectures et actions réservées aux admins.
 // Chaque fonction de la base vérifie le rôle elle-même ; ici, on ne fait que demander et mettre en forme.
+import { lireSeuil } from "./recensementVitrine";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -136,11 +137,11 @@ export const useBilan = (region: string, reseau: string) =>
   });
 
 // ——— Réglages ———
-export type EtatRecensement = { ouvert: boolean; message: string };
+export type EtatRecensement = { ouvert: boolean; message: string; seuil: number };
 export const MESSAGE_FERME_DEFAUT = "Le questionnaire est fermé pour le moment. Merci à toutes les personnes qui ont répondu.";
 export const lireEtat = (brut: unknown): EtatRecensement => {
   const b = (brut && typeof brut === "object" ? brut : {}) as Record<string, unknown>;
-  return { ouvert: b.ouvert !== false, message: typeof b.message === "string" && b.message.trim() ? b.message : MESSAGE_FERME_DEFAUT };
+  return { ouvert: b.ouvert !== false, message: typeof b.message === "string" && b.message.trim() ? b.message : MESSAGE_FERME_DEFAUT, seuil: lireSeuil(b) };
 };
 export const CLE_ETAT = ["recensement", "etat"] as const;
 /** Ouvert ou fermé : lu par le questionnaire public et par l'admin. En cas d'erreur de lecture, le questionnaire reste ouvert (le serveur refuse de toute façon s'il est fermé). */

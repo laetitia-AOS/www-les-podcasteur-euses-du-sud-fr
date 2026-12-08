@@ -33,6 +33,17 @@ export const FAQ_RECENSEMENT = [
   { q: "Je suis un réseau de podcasteurs, comment participer ?", a: "Ajoute ton réseau via le formulaire ; nous te contactons pour devenir partenaire." },
 ] as const;
 
+/** Sous ce nombre de réponses, le site n'affiche pas le total : une phrase d'appel le remplace. Réglable dans l'admin (Réglages). */
+export const SEUIL_COMPTEUR_DEFAUT = 50;
+export const PHRASE_APPEL = "Les premières voix se comptent. Sois parmi elles.";
+/** Seuil lu dans l'état public du recensement ; toute valeur absente ou incohérente revient à 50. */
+export const lireSeuil = (brut: unknown): number => {
+  const s = brut && typeof brut === "object" && !Array.isArray(brut) ? (brut as Record<string, unknown>).seuil : undefined;
+  return typeof s === "number" && Number.isInteger(s) && s >= 0 && s <= 100000 ? s : SEUIL_COMPTEUR_DEFAUT;
+};
+/** Le total ne s'affiche (page, accueil, version pour les robots) qu'à partir du seuil. La carte, elle, se remplit dès la première réponse. */
+export const compteurVisible = (total: number, seuil: number = SEUIL_COMPTEUR_DEFAUT): boolean => total >= seuil;
+
 export type Compteurs = { total: number; regions: Record<string, number> };
 
 const entier = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
@@ -79,10 +90,10 @@ export const faqRecensementLd = () => ({
 });
 
 /** Contenu de la page pour un robot qui n'exécute pas le JavaScript. Sans compteurs (lecture impossible), les chiffres sont omis. */
-export const corpsRobots = (c: Compteurs | null): string => {
-  const chiffres = c
+export const corpsRobots = (c: Compteurs | null, seuil: number = SEUIL_COMPTEUR_DEFAUT): string => {
+  const chiffres = c && compteurVisible(c.total, seuil)
     ? `<p><strong>${esc(texteReponses(c.total))}</strong> · ${esc(texteRegions(regionsRepresentees(c)))}</p>`
-    : "";
+    : `<p>${esc(PHRASE_APPEL)}</p>`;
   const tableau = c
     ? `<h2>Les réponses par région</h2><table><caption>Région – réponses</caption><thead><tr><th scope="col">Région</th><th scope="col">Réponses</th></tr></thead><tbody>${lignesTableau(c)
         .flatMap((g) => g.lignes)
@@ -94,9 +105,9 @@ export const corpsRobots = (c: Compteurs | null): string => {
 <p>${esc(SIGNATURE_RECENSEMENT)}</p>
 ${chiffres}
 <p><a href="${CHEMIN_QUESTIONNAIRE}">Je réponds</a></p>
+${tableau}
 <h2>Pourquoi ce recensement</h2>
 ${POURQUOI_RECENSEMENT.map((p) => `<p>${esc(p)}</p>`).join("\n")}
-${tableau}
 <h2>Questions fréquentes</h2>
 ${FAQ_RECENSEMENT.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("\n")}
 </main>`;
@@ -106,7 +117,7 @@ ${FAQ_RECENSEMENT.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("\n"
  * Page /recensement écrite à la fabrication du site : l'en-tête de index.html avec le titre, la description,
  * l'image et les questions fréquentes de la page, et son contenu en clair dans la zone que l'application remplace à l'ouverture.
  */
-export const pageRobots = (indexHtml: string, c: Compteurs | null): string => {
+export const pageRobots = (indexHtml: string, c: Compteurs | null, seuil: number = SEUIL_COMPTEUR_DEFAUT): string => {
   const { title, description, image, imageAlt } = SEO_RECENSEMENT;
   const url = `${SITE_RECENSEMENT}${CHEMIN_RECENSEMENT}`;
   const meta = (html: string, attr: string, cle: string, valeur: string) =>
@@ -119,5 +130,5 @@ export const pageRobots = (indexHtml: string, c: Compteurs | null): string => {
   ] as const) h = meta(h, attr, cle, valeur);
   const tete = `<link rel="canonical" href="${url}" />\n    <meta property="og:url" content="${url}" />\n    <script type="application/ld+json" data-seo-head="true">${JSON.stringify(faqRecensementLd()).replace(/</g, "\\u003c")}</script>\n  </head>`;
   h = h.replace("</head>", tete);
-  return h.replace(/<div id="root">\s*<\/div>/, `<div id="root">${corpsRobots(c)}</div>`);
+  return h.replace(/<div id="root">\s*<\/div>/, `<div id="root">${corpsRobots(c, seuil)}</div>`);
 };

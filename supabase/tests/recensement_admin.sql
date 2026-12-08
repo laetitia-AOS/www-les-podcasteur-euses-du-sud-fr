@@ -11,7 +11,7 @@ DECLARE
     'SELECT public.recensement_admin_export(''reponses'', NULL, NULL)',
     'SELECT public.recensement_admin_export(''visibles'', ARRAY[''bretagne''], NULL)',
     'SELECT public.recensement_admin_export(''emails'', NULL, NULL)',
-    'SELECT public.recensement_admin_reglages(false, ''Fermé par un pirate fictif'', NULL)',
+    'SELECT public.recensement_admin_reglages(false, ''Fermé par un pirate fictif'', NULL, 0)',
     'SELECT public.recensement_admin_fiche(%L, ''publie'', ''aucun'', '''')',
     'SELECT public.recensement_admin_reseau(%L, ''{"nom":"Réseau pirate fictif","regions":["corse"],"role":"co_porteur"}'')',
     'SELECT public.recensement_admin_reseau(NULL, ''{"nom":"Réseau pirate fictif","regions":["corse"]}'')',
@@ -80,7 +80,7 @@ BEGIN
   UPDATE public.recensement_reglages SET ouvert = false, message_ferme = 'Clos pour le test fictif.';
   ok := false; BEGIN PERFORM public.recensement_repondre(rep, ''); EXCEPTION WHEN raise_exception THEN ok := SQLERRM = 'Clos pour le test fictif.'; END;
   IF NOT ok OR (SELECT count(*) FROM public.recensement_reponses) <> n + 1 THEN RAISE EXCEPTION 'ECHEC : réponse acceptée questionnaire fermé'; END IF;
-  IF public.recensement_etat() <> '{"ouvert": false, "message": "Clos pour le test fictif."}'::jsonb THEN RAISE EXCEPTION 'ECHEC : état fermé : %', public.recensement_etat(); END IF;
+  IF public.recensement_etat() <> '{"ouvert": false, "message": "Clos pour le test fictif.", "seuil": 50}'::jsonb THEN RAISE EXCEPTION 'ECHEC : état fermé : %', public.recensement_etat(); END IF;
 
   RAISE EXCEPTION 'RECENSEMENT_ADMIN_OK';
 EXCEPTION WHEN OTHERS THEN
