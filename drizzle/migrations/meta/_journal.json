@@ -491,6 +491,13 @@
       "when": 1796760218218,
       "tag": "0069_recensement_droits_stricts",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1796761094386,
+      "tag": "0070_recensement_limite_30",
+      "breakpoints": true
     }
   ]
 }

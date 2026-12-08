@@ -56,10 +56,10 @@ BEGIN
   ok := false; BEGIN PERFORM public.recensement_inscrire_resultats('autre@exemple.test', false); EXCEPTION WHEN raise_exception THEN ok := true; END;
   IF NOT ok THEN RAISE EXCEPTION 'ECHEC : résultats sans accord acceptés'; END IF;
 
-  -- Limite : 5 envois par heure et par empreinte ; empreintes de plus de 24 h effacées
+  -- Limite : 30 envois par heure et par empreinte ; empreintes de plus de 24 h effacées
   INSERT INTO public.recensement_empreintes (empreinte, created_at) VALUES (repeat('cd', 32), now() - interval '25 hours');
-  FOR n IN 1..5 LOOP IF NOT public.recensement_limite(e) THEN RAISE EXCEPTION 'ECHEC : envoi % refusé', n; END IF; END LOOP;
-  IF public.recensement_limite(e) THEN RAISE EXCEPTION 'ECHEC : 6e envoi accepté'; END IF;
+  FOR n IN 1..30 LOOP IF NOT public.recensement_limite(e) THEN RAISE EXCEPTION 'ECHEC : envoi % refusé', n; END IF; END LOOP;
+  IF public.recensement_limite(e) THEN RAISE EXCEPTION 'ECHEC : 31e envoi accepté'; END IF;
   IF public.recensement_limite('x') THEN RAISE EXCEPTION 'ECHEC : empreinte mal formée acceptée'; END IF;
   IF EXISTS (SELECT 1 FROM public.recensement_empreintes WHERE empreinte = repeat('cd', 32)) THEN RAISE EXCEPTION 'ECHEC : vieille empreinte gardée'; END IF;
 
