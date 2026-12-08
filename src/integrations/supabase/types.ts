@@ -1737,6 +1737,7 @@ export type Database = {
           lien: string | null
           logo: string | null
           nom: string
+          portee: string
           regions: string[]
           relation: string
           role: string
@@ -1755,6 +1756,7 @@ export type Database = {
           lien?: string | null
           logo?: string | null
           nom: string
+          portee?: string
           regions?: string[]
           relation?: string
           role?: string
@@ -1772,6 +1774,7 @@ export type Database = {
           lien?: string | null
           logo?: string | null
           nom?: string
+          portee?: string
           regions?: string[]
           relation?: string
           role?: string
@@ -2951,6 +2954,7 @@ export type Database = {
           lien: string
           logo: string
           nom: string
+          portee: string
           regions: string[]
           role: string
           ville: string

@@ -209,7 +209,7 @@ export const nettoyerResultats = (brut: unknown): Resultat<{ email: string }> =>
 };
 
 export type Reseau = {
-  nom: string; regions: string[]; ville: string | null; lien: string; relation: "anime" | "connait";
+  nom: string; portee: "regionale" | "nationale"; regions: string[]; ville: string | null; lien: string; relation: "anime" | "connait";
   contact_nom: string | null; contact_email: string | null; contact_telephone: string | null;
 };
 
@@ -218,9 +218,12 @@ export const nettoyerReseau = (brut: unknown): Resultat<Reseau> => {
   if (!estObjet(brut)) return { ok: false, erreur: "Formulaire illisible." };
   const nom = nettoyerTexte(brut.nom, 160);
   if (!nom) return { ok: false, erreur: "Indique le nom du réseau." };
+  // Réseau national : « France entière », aucune liste de régions n'est gardée.
+  if (brut.portee !== undefined && brut.portee !== "regionale" && brut.portee !== "nationale") return { ok: false, erreur: "Précise si le réseau est national ou régional." };
+  const portee = brut.portee === "nationale" ? "nationale" : "regionale";
   const codes = REGIONS.map((r) => r.v);
-  const r = brut.regions;
-  if (!Array.isArray(r) || r.length === 0) return { ok: false, erreur: "Choisis au moins une région couverte par le réseau." };
+  const r = portee === "nationale" ? [] : brut.regions;
+  if (!Array.isArray(r) || (portee === "regionale" && r.length === 0)) return { ok: false, erreur: "Choisis au moins une région couverte par le réseau." };
   if (!r.every((v) => typeof v === "string" && codes.includes(v))) return { ok: false, erreur: "Une région n'est pas dans la liste." };
   const regions = [...new Set(r as string[])];
   // Lien obligatoire (site, Instagram ou LinkedIn) : sans lui, l'équipe ne peut pas vérifier le réseau.
@@ -231,14 +234,14 @@ export const nettoyerReseau = (brut: unknown): Resultat<Reseau> => {
   const relation = brut.relation === "anime" || brut.relation === "connait" ? brut.relation : null;
   if (!relation) return { ok: false, erreur: "Précise si tu animes ce réseau ou si tu le connais." };
   const ville = nettoyerTexte(brut.ville, 120);
-  if (relation === "connait") return { ok: true, donnees: { nom, regions, ville, lien, relation, contact_nom: null, contact_email: null, contact_telephone: null } };
+  if (relation === "connait") return { ok: true, donnees: { nom, portee, regions, ville, lien, relation, contact_nom: null, contact_email: null, contact_telephone: null } };
   const contact_nom = nettoyerTexte(brut.contact_nom, 120);
   const contact_email = nettoyerEmail(brut.contact_email);
   const contact_telephone = nettoyerTelephone(brut.contact_telephone);
   if (!contact_nom) return { ok: false, erreur: "Indique ton nom pour qu'on puisse te recontacter." };
   if (!contact_email) return { ok: false, erreur: "Adresse e-mail invalide." };
   if (contact_telephone === undefined) return { ok: false, erreur: "Numéro de téléphone invalide." };
-  return { ok: true, donnees: { nom, regions, ville, lien, relation, contact_nom, contact_email, contact_telephone } };
+  return { ok: true, donnees: { nom, portee, regions, ville, lien, relation, contact_nom, contact_email, contact_telephone } };
 };
 
 /** Paramètre ?reseau= : un identifiant simple, sinon rien. La base décide ensuite s'il correspond à un réseau connu. */

@@ -61,12 +61,12 @@ export const lignesJours = (b: Bilan): LigneChiffre[] =>
 export type RoleReseau = "co_porteur" | "partenaire" | "signale";
 export type StatutReseau = "en_attente" | "signale" | "partenaire" | "refuse";
 export type ReseauAdmin = {
-  id: string; nom: string; slug: string; regions: string[]; ville: string | null; lien: string | null;
+  id: string; nom: string; slug: string; portee: "regionale" | "nationale"; regions: string[]; ville: string | null; lien: string | null;
   contact_nom: string | null; contact_email: string | null; contact_telephone: string | null;
   relation: "anime" | "connait" | "admin"; role: RoleReseau; statut: StatutReseau; logo: string | null;
   charte_acceptee_le: string | null; created_at: string;
 };
-const COLONNES_RESEAU = "id, nom, slug, regions, ville, lien, contact_nom, contact_email, contact_telephone, relation, role, statut, logo, charte_acceptee_le, created_at";
+const COLONNES_RESEAU = "id, nom, slug, portee, regions, ville, lien, contact_nom, contact_email, contact_telephone, relation, role, statut, logo, charte_acceptee_le, created_at";
 
 export const ROLES_RESEAU: Record<RoleReseau, string> = { co_porteur: "Co-porteur", partenaire: "Partenaire", signale: "Réseau signalé" };
 export const STATUTS_RESEAU: Record<StatutReseau, string> = { en_attente: "En attente", signale: "Affiché", partenaire: "Affiché", refuse: "Refusé" };
@@ -104,11 +104,11 @@ export const valeurOrientation = (f: Pick<FicheVisible, "orientation" | "reseau_
 export const lireOrientation = (v: string): { orientation: OrientationFiche; reseau: string } =>
   v.startsWith("reseau:") ? { orientation: "reseau", reseau: v.slice(7) }
   : v === "pds" || v === "outremer" ? { orientation: v, reseau: "" } : { orientation: "aucun", reseau: "" };
-/** Choix proposés : les deux co-porteurs, chaque autre réseau partenaire, ou aucun. */
-export const choixOrientation = (reseaux: Pick<ReseauAdmin, "slug" | "nom" | "statut">[]): { v: string; l: string }[] => [
+/** Choix proposés : les deux co-porteurs, chaque autre réseau partenaire régional, ou aucun. Un réseau national n'oriente jamais une fiche. */
+export const choixOrientation = (reseaux: Pick<ReseauAdmin, "slug" | "nom" | "statut" | "portee">[]): { v: string; l: string }[] => [
   { v: "pds", l: "Les Podcasteur·euses du Sud" },
   { v: "outremer", l: "Les Podcasts des Outre-mer" },
-  ...reseaux.filter((r) => r.statut === "partenaire" && r.slug !== "pds" && r.slug !== "outremer").map((r) => ({ v: `reseau:${r.slug}`, l: r.nom })),
+  ...reseaux.filter((r) => r.statut === "partenaire" && r.portee !== "nationale" && r.slug !== "pds" && r.slug !== "outremer").map((r) => ({ v: `reseau:${r.slug}`, l: r.nom })),
   { v: "aucun", l: "Aucun réseau pour l'instant" },
 ];
 

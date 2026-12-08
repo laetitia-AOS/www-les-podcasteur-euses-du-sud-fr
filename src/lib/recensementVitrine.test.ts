@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { REGIONS, nettoyerReseau } from "../../supabase/functions/_shared/recensement";
 import {
-  FAQ_RECENSEMENT, SEO_RECENSEMENT, PHRASE_APPEL, compteurVisible, corpsRobots, libelleRegions, lireSeuil, lignesTableau, lireCompteurs, maxCarte, niveauCarte, pageRobots,
+  FAQ_RECENSEMENT, SEO_RECENSEMENT, PHRASE_APPEL, compteurVisible, corpsRobots, couvertureReseau, libelleRegions, lireSeuil, lignesTableau, lireCompteurs, maxCarte, niveauCarte, pageRobots,
   regionsRepresentees, texteRegions, texteReponses, groupesPodcasts,
 } from "./recensementVitrine";
 import { CARTE_REGIONS } from "../components/recensement/carteFrance";
@@ -150,5 +150,27 @@ describe("recensement : page lisible sans JavaScript", () => {
     expect(h).not.toContain("réponses</strong>");
     expect(h).not.toContain("<table>");
     expect(h).toContain("Pourquoi ce recensement");
+  });
+});
+
+describe("recensement : réseaux nationaux", () => {
+  it("accepte « France entière » sans région et ne garde alors aucune région", () => {
+    expect(nettoyerReseau({ ...reseau, portee: "nationale", regions: ["bretagne"] })).toMatchObject({ ok: true, donnees: { portee: "nationale", regions: [] } });
+    expect(nettoyerReseau({ ...reseau, portee: "nationale", regions: undefined }).ok).toBe(true);
+    expect(nettoyerReseau(reseau)).toMatchObject({ ok: true, donnees: { portee: "regionale", regions: ["bretagne"] } });
+    expect(nettoyerReseau({ ...reseau, portee: "regionale", regions: [] }).ok).toBe(false);
+    expect(nettoyerReseau({ ...reseau, portee: "mondiale" }).ok).toBe(false);
+  });
+
+  it("les affiche à part, sous « Réseaux nationaux », avec « France entière »", () => {
+    const base = { ville: null, lien: null, logo: null, role: "signale" as const };
+    const national = { ...base, nom: "Réseau national fictif", regions: [], ville: "Paris", portee: "nationale" as const };
+    const regional = { ...base, nom: "Réseau breton fictif", regions: ["bretagne"], portee: "regionale" as const };
+    expect(couvertureReseau(national)).toBe("France entière");
+    expect(couvertureReseau(regional)).toBe("Bretagne");
+    const h = corpsRobots(null, 50, [], [national, regional]);
+    expect(h).toContain("<h3>Réseaux nationaux</h3>\n<ul><li>Réseau national fictif · France entière · Paris</li></ul>");
+    expect(h.indexOf("Réseau breton fictif")).toBeLessThan(h.indexOf("Réseaux nationaux"));
+    expect(corpsRobots(null, 50, [], [regional])).not.toContain("Réseaux nationaux");
   });
 });

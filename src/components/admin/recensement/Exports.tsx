@@ -39,7 +39,7 @@ const Exports = () => {
     <>
       {partenaires.length > 0 && (
         <optgroup label="Territoire d'un réseau">
-          {partenaires.map((r) => <option key={r.slug} value={`reseau:${r.slug}`}>Territoire de {r.nom}</option>)}
+          {partenaires.filter((r) => r.portee !== "nationale").map((r) => <option key={r.slug} value={`reseau:${r.slug}`}>Territoire de {r.nom}</option>)}
         </optgroup>
       )}
       <OptionsRegions />

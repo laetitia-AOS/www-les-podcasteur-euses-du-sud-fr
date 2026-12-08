@@ -199,3 +199,8 @@
 - [x] Réseaux avant podcasts, régions repliées avec décompte et recherche par nom
 - [x] Noms et liens présents sans clic, version HTML pour les moteurs actualisée
 - [x] 46 tests ciblés, contrôles ordinateur/360 px et HTML sans JavaScript — sans publication
+
+## Recensement — réseaux nationaux (8 décembre, soir)
+- [x] Portée nationale (base, formulaire public, admin), sous-groupe « Réseaux nationaux », jamais d'orientation régionale
+- [x] Women & Podcasts saisi (national, signalé, Paris) — sans publication
+- [ ] Parcours admin (choix « Nationale » dans la fenêtre d'un réseau) non contrôlé à l'écran ; texte « réseau des professionnelles du podcast » non affiché (aucun champ de description) — en attente de l'avis de Laetitia

@@ -46,7 +46,7 @@ export const compteurVisible = (total: number, seuil: number = SEUIL_COMPTEUR_DE
 
 export type Compteurs = { total: number; regions: Record<string, number> };
 export type PodcastRecense = { nom_podcast: string; lien_ecoute: string; region: string };
-export type ReseauPublic = { nom: string; regions: string[]; ville: string | null; lien: string | null; role: "co_porteur" | "partenaire" | "signale"; logo: string | null };
+export type ReseauPublic = { nom: string; regions: string[]; ville: string | null; lien: string | null; role: "co_porteur" | "partenaire" | "signale"; logo: string | null; portee?: "regionale" | "nationale" };
 
 const nomRecherche = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr").trim();
 /** Même regroupement pour la page et le HTML sans JavaScript ; recherche uniquement sur le nom. */
@@ -92,6 +92,11 @@ export const libelleRegions = (regions: readonly string[]): string => {
   return [...noms, ...(tout ? ["Outre-mer"] : [])].join(", ");
 };
 
+export const COUVERTURE_NATIONALE = "France entière";
+export const estNational = (r: { portee?: string | null }): boolean => r.portee === "nationale";
+/** Couverture d'un réseau en clair : « France entière » pour un réseau national, sinon ses régions. */
+export const couvertureReseau = (r: { portee?: string | null; regions: readonly string[] }): string => (estNational(r) ? COUVERTURE_NATIONALE : libelleRegions(r.regions));
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export const faqRecensementLd = () => ({
@@ -99,6 +104,9 @@ export const faqRecensementLd = () => ({
   "@type": "FAQPage",
   mainEntity: FAQ_RECENSEMENT.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
 });
+
+const ligneReseau = (r: ReseauPublic) =>
+  `<li>${r.lien && /^https?:\/\//i.test(r.lien) ? `<a href="${esc(r.lien)}">${esc(r.nom)}</a>` : esc(r.nom)} · ${esc([couvertureReseau(r), r.ville].filter(Boolean).join(" · "))}</li>`;
 
 /** Contenu de la page pour un robot qui n'exécute pas le JavaScript. Sans compteurs (lecture impossible), les chiffres sont omis. */
 export const corpsRobots = (c: Compteurs | null, seuil: number = SEUIL_COMPTEUR_DEFAUT, podcasts: PodcastRecense[] = [], reseaux: ReseauPublic[] = []): string => {
@@ -120,7 +128,8 @@ ${tableau}
 <h2>Pourquoi ce recensement</h2>
 ${POURQUOI_RECENSEMENT.map((p) => `<p>${esc(p)}</p>`).join("\n")}
 <h2>Les réseaux de podcasteurs en France</h2>
-<ul>${reseaux.map((r) => `<li>${r.lien && /^https?:\/\//i.test(r.lien) ? `<a href="${esc(r.lien)}">${esc(r.nom)}</a>` : esc(r.nom)} · ${esc(libelleRegions(r.regions))}</li>`).join("")}</ul>
+<ul>${reseaux.filter((r) => !estNational(r)).map(ligneReseau).join("")}</ul>
+${reseaux.some(estNational) ? `<h3>Réseaux nationaux</h3>\n<ul>${reseaux.filter(estNational).map(ligneReseau).join("")}</ul>` : ""}
 <p><a href="#rec-reseaux">Ajoute ton réseau</a></p>
 <h2>Les podcasts recensés</h2>
 ${groupesPodcasts(podcasts).map(({ region, liste }) => `<details><summary>${esc(region.l)} · ${liste.length} podcast${liste.length > 1 ? "s" : ""}</summary><ul>${liste.map((p) => `<li><a href="${esc(p.lien_ecoute)}" rel="noopener nofollow">${esc(p.nom_podcast)}</a></li>`).join("")}</ul></details>`).join("\n")}

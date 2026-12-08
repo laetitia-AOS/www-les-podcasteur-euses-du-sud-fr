@@ -5,6 +5,7 @@ import { GROUPES_REGIONS, REGIONS, envoyerRecensement, nettoyerReseau } from "@/
 import { ChampPiege, ChoixUnique } from "./champs";
 
 const RELATIONS = [{ v: "anime", l: "Je l'anime" }, { v: "connait", l: "Je le connais" }] as const;
+const PORTEES = [{ v: "regionale", l: "Une ou plusieurs régions" }, { v: "nationale", l: "France entière" }] as const;
 const VIDE = { nom: "", ville: "", lien: "", contact_nom: "", contact_email: "", contact_telephone: "" };
 
 /** « Ajoute ton réseau » : enregistré en attente, rien n'est affiché avant la relecture de l'équipe. */
@@ -12,6 +13,7 @@ const FormReseau = () => {
   const id = useId();
   const [f, setF] = useState(VIDE);
   const [regions, setRegions] = useState<string[]>([]);
+  const [portee, setPortee] = useState("regionale");
   const [relation, setRelation] = useState("");
   const [piege, setPiege] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -21,7 +23,7 @@ const FormReseau = () => {
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
-    const donnees = { ...f, regions, relation };
+    const donnees = { ...f, portee, regions, relation };
     const propre = nettoyerReseau(donnees);
     if (propre.ok === false) return setErreur(propre.erreur);
     setErreur(""); setEnvoi(true);
@@ -45,7 +47,8 @@ const FormReseau = () => {
         <label htmlFor={`${id}-nom`} className={labelCls}>Nom du réseau<Req /></label>
         <input id={`${id}-nom`} value={f.nom} onChange={set("nom")} className={field} maxLength={160} required />
       </div>
-      {GROUPES_REGIONS.map((g, i) => (
+      <ChoixUnique legend="Le réseau couvre" options={PORTEES} value={portee} onChange={setPortee} requis />
+      {portee === "regionale" && GROUPES_REGIONS.map((g, i) => (
         <ChoiceList
           key={g.groupe}
           legend={i === 0 ? `Région(s) couverte(s) * — ${g.l}` : g.l}

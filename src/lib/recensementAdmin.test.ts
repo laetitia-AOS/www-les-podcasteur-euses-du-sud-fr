@@ -9,7 +9,7 @@ import {
 } from "./recensementAdmin";
 
 const reseau = (p: Partial<ReseauAdmin>): ReseauAdmin => ({
-  id: "1", nom: "Réseau fictif", slug: "fictif", regions: ["bretagne"], ville: null, lien: null, contact_nom: null, contact_email: null, contact_telephone: null,
+  id: "1", nom: "Réseau fictif", slug: "fictif", portee: "regionale", regions: ["bretagne"], ville: null, lien: null, contact_nom: null, contact_email: null, contact_telephone: null,
   relation: "admin", role: "signale", statut: "signale", logo: null, charte_acceptee_le: null, created_at: "2026-12-08T10:00:00Z", ...p,
 });
 const reseaux = [
@@ -63,6 +63,9 @@ describe("recensement admin : réseaux et fiches", () => {
 
   it("propose comme orientation les co-porteurs, les autres partenaires, ou aucun réseau", () => {
     expect(choixOrientation(reseaux).map((c) => c.v)).toEqual(["pds", "outremer", "reseau:podouest", "aucun"]);
+    // Un réseau national, même partenaire, n'oriente jamais une fiche « Être visible ».
+    const national = reseau({ slug: "national", nom: "Réseau national fictif", role: "partenaire", statut: "partenaire", portee: "nationale", regions: [] });
+    expect(choixOrientation([...reseaux, national]).map((c) => c.v)).toEqual(["pds", "outremer", "reseau:podouest", "aucun"]);
     expect(valeurOrientation({ orientation: "reseau", reseau_oriente: "podouest" })).toBe("reseau:podouest");
     expect(valeurOrientation({ orientation: "pds", reseau_oriente: "" })).toBe("pds");
     expect(lireOrientation("reseau:podouest")).toEqual({ orientation: "reseau", reseau: "podouest" });

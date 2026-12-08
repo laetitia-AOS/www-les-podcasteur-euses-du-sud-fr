@@ -8,7 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { btnPrimary, btnSecondary } from "@/lib/pds";
-import { GROUPES_REGIONS, REGIONS, libelleRegions } from "@/lib/recensement";
+import { GROUPES_REGIONS, REGIONS } from "@/lib/recensement";
+import { couvertureReseau } from "@/lib/recensementVitrine";
 import {
   CLE_RESEAUX, ROLES_RESEAU, STATUTS_RESEAU, TYPES_LOGO_RESEAU, aLienDiffusion, envoyerLogoReseau, lienDiffusion, useReseauxAdmin,
   type ReseauAdmin, type RoleReseau, type StatutReseau,
@@ -16,12 +17,12 @@ import {
 import { champ, messageAdmin, pastille } from "./commun";
 
 type Form = {
-  nom: string; regions: string[]; ville: string; lien: string; role: RoleReseau; statut: StatutReseau; charte: string;
+  nom: string; portee: "regionale" | "nationale"; regions: string[]; ville: string; lien: string; role: RoleReseau; statut: StatutReseau; charte: string;
   contact_nom: string; contact_email: string; contact_telephone: string;
 };
-const VIDE: Form = { nom: "", regions: [], ville: "", lien: "", role: "signale", statut: "signale", charte: "", contact_nom: "", contact_email: "", contact_telephone: "" };
+const VIDE: Form = { nom: "", portee: "regionale", regions: [], ville: "", lien: "", role: "signale", statut: "signale", charte: "", contact_nom: "", contact_email: "", contact_telephone: "" };
 const versForm = (r: ReseauAdmin): Form => ({
-  nom: r.nom, regions: r.regions, ville: r.ville || "", lien: r.lien || "", role: r.role, statut: r.statut, charte: (r.charte_acceptee_le || "").slice(0, 10),
+  nom: r.nom, portee: r.portee === "nationale" ? "nationale" : "regionale", regions: r.regions, ville: r.ville || "", lien: r.lien || "", role: r.role, statut: r.statut, charte: (r.charte_acceptee_le || "").slice(0, 10),
   contact_nom: r.contact_nom || "", contact_email: r.contact_email || "", contact_telephone: r.contact_telephone || "",
 });
 const btnPetit =
@@ -87,7 +88,7 @@ const Reseaux = () => {
   const maj = <K extends keyof Form>(k: K, v: Form[K]) => setEdition((e) => (e ? { ...e, form: { ...e.form, [k]: v } } : e));
   const basculerRegion = (v: string) => f && maj("regions", f.regions.includes(v) ? f.regions.filter((x) => x !== v) : [...f.regions, v]);
   const changerRole = (role: RoleReseau) => setEdition((e) => (e ? { ...e, form: { ...e.form, role, statut: role === "signale" ? (e.form.statut === "partenaire" ? "signale" : e.form.statut) : "partenaire" } } : e));
-  const manque = !f ? "" : !f.nom.trim() ? "Indique le nom du réseau." : f.regions.length === 0 ? "Coche au moins une région."
+  const manque = !f ? "" : !f.nom.trim() ? "Indique le nom du réseau." : f.portee === "regionale" && f.regions.length === 0 ? "Coche au moins une région."
     : f.role === "partenaire" && !f.charte ? "Indique la date d'acceptation de la charte." : "";
 
   return (
@@ -116,7 +117,7 @@ const Reseaux = () => {
                   <span className={`${pastille} ${r.statut === "en_attente" ? "bg-accent text-accent-foreground border-accent" : ""}`}>{STATUTS_RESEAU[r.statut]}</span>
                 </p>
                 <p className="text-sm">
-                  {libelleRegions(r.regions) || "Aucune région"}{r.ville ? ` · ${r.ville}` : ""}
+                  {couvertureReseau(r) || "Aucune région"}{r.ville ? ` · ${r.ville}` : ""}
                   {r.lien && <> · <a href={r.lien} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 underline underline-offset-4 break-all">{r.lien} <ExternalLink className="w-3 h-3 shrink-0" aria-hidden /></a></>}
                 </p>
                 {(r.contact_nom || r.contact_email) && (
@@ -162,7 +163,15 @@ const Reseaux = () => {
                 <Label htmlFor="rs-nom">Nom du réseau *</Label>
                 <Input id="rs-nom" value={f.nom} onChange={(e) => maj("nom", e.target.value)} maxLength={160} required />
               </div>
-              <fieldset>
+              <div>
+                <Label htmlFor="rs-portee">Portée</Label>
+                <select id="rs-portee" className={champ} value={f.portee} onChange={(e) => maj("portee", e.target.value as Form["portee"])} aria-describedby="rs-portee-aide">
+                  <option value="regionale">Régionale (une ou plusieurs régions)</option>
+                  <option value="nationale">Nationale (France entière)</option>
+                </select>
+                <p id="rs-portee-aide" className="mt-1 text-sm text-muted-foreground">Un réseau national est affiché à part et n'oriente jamais une fiche « Être visible ».</p>
+              </div>
+              <fieldset hidden={f.portee === "nationale"}>
                 <legend className="text-sm font-medium mb-2">Région(s) couverte(s) *</legend>
                 <div className="space-y-3 border border-input p-3 max-h-64 overflow-y-auto">
                   {GROUPES_REGIONS.map((g) => {

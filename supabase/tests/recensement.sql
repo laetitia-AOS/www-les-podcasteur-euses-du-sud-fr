@@ -39,6 +39,11 @@ BEGIN
   IF r->>'orientation' <> 'outremer' THEN RAISE EXCEPTION 'ECHEC : Outre-mer : %', r; END IF;
   r := public.recensement_rendre_visible(vis || '{"region":"bretagne"}');
   IF r->>'orientation' <> 'reseau' OR r->>'reseau_nom' <> 'Réseau fictif' OR r ? 'contact_email' THEN RAISE EXCEPTION 'ECHEC : réseau partenaire : %', r; END IF;
+  -- Un réseau national, même partenaire, n'oriente jamais : hors Sud, Outre-mer et région d'un partenaire, c'est « aucun ».
+  INSERT INTO public.recensement_reseaux (nom, slug, portee, regions, lien, relation, role, statut)
+  VALUES ('Réseau national fictif', 'test-national', 'nationale', '{}', 'https://exemple.test/national', 'admin', 'partenaire', 'partenaire');
+  ok := false; BEGIN UPDATE public.recensement_reseaux SET regions = ARRAY['normandie'] WHERE slug = 'test-national'; EXCEPTION WHEN check_violation THEN ok := true; END;
+  IF NOT ok THEN RAISE EXCEPTION 'ECHEC : un réseau national a reçu des régions'; END IF;
   r := public.recensement_rendre_visible(vis || '{"region":"normandie"}');
   IF r->>'orientation' <> 'aucun' THEN RAISE EXCEPTION 'ECHEC : sans réseau : %', r; END IF;
   IF (SELECT count(*) FROM public.recensement_visibles WHERE email = 'camille@exemple.test' AND statut = 'en_attente' AND (region <> 'bretagne' OR reseau_oriente = 'test-fictif')) <> 5 THEN RAISE EXCEPTION 'ECHEC : fiches visibles mal enregistrées'; END IF;
@@ -67,6 +72,10 @@ BEGIN
   PERFORM public.recensement_signaler_reseau('{"nom":" <b>Collectif</b> signalé fictif ","regions":["bretagne","bretagne","corse"],"ville":"Rennes","lien":"https://exemple.test/collectif","relation":"anime","contact_nom":"Camille Essai","contact_email":" Camille@Exemple.test ","contact_telephone":"06 00 00 00 00"}');
   PERFORM public.recensement_signaler_reseau('{"nom":"B COLLECTIF /B signalé fictif","regions":["bretagne"],"lien":"https://exemple.test/doublon","relation":"connait"}');
   PERFORM public.recensement_signaler_reseau('{"nom":"Réseau connu fictif","regions":["guyane"],"lien":"https://exemple.test/connu","relation":"connait","contact_nom":"Camille Essai","contact_email":"camille@exemple.test","statut":"partenaire","role":"co_porteur"}');
+  PERFORM public.recensement_signaler_reseau('{"nom":"Réseau partout fictif signalé national","portee":"nationale","regions":["bretagne"],"lien":"https://exemple.test/partout","relation":"connait"}');
+  IF NOT EXISTS (SELECT 1 FROM public.recensement_reseaux WHERE nom = 'Réseau partout fictif signalé national' AND portee = 'nationale' AND regions = '{}' AND statut = 'en_attente') THEN RAISE EXCEPTION 'ECHEC : réseau national signalé'; END IF;
+  ok := false; BEGIN PERFORM public.recensement_signaler_reseau('{"nom":"Réseau mondial fictif test","portee":"mondiale","regions":["bretagne"],"lien":"https://exemple.test/mondial","relation":"connait"}'); EXCEPTION WHEN raise_exception THEN ok := true; END;
+  IF NOT ok THEN RAISE EXCEPTION 'ECHEC : portée inconnue acceptée'; END IF;
   SELECT string_agg(concat_ws('|', nom, statut, role, relation, cardinality(regions), coalesce(contact_email, '-'), slug ~ '^[a-z0-9-]+-[0-9a-f]{6}$'), ' ; ' ORDER BY lower(nom)) INTO t
     FROM public.recensement_reseaux WHERE nom ILIKE '%fictif' AND slug NOT LIKE 'test-%';
   IF t <> 'b Collectif /b signalé fictif|en_attente|signale|anime|2|camille@exemple.test|t ; Réseau connu fictif|en_attente|signale|connait|1|-|t' THEN RAISE EXCEPTION 'ECHEC : réseaux signalés : %', t; END IF;

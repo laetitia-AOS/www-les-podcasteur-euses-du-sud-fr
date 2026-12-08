@@ -12,7 +12,7 @@ import { btnListen, btnSecondary, container, h1Ligne, linkUnderline } from "@/li
 import { PAGES, breadcrumbLd } from "@/lib/seo";
 import {
   CHEMIN_QUESTIONNAIRE, FAQ_RECENSEMENT, groupesPodcasts, PHRASE_APPEL, POURQUOI_RECENSEMENT, SEO_RECENSEMENT, SIGNATURE_RECENSEMENT,
-  SOUS_TITRE_RECENSEMENT, TITRE_RECENSEMENT, compteurVisible, faqRecensementLd, libelleRegions, lienSur, logoSur, regionsRepresentees, relaisPropre, texteRegions,
+  SOUS_TITRE_RECENSEMENT, TITRE_RECENSEMENT, compteurVisible, couvertureReseau, estNational, faqRecensementLd, lienSur, logoSur, regionsRepresentees, relaisPropre, texteRegions,
   texteReponses, useCompteurs, usePodcastsRecenses, useReseaux, type ReseauPublic,
 } from "@/lib/recensement";
 
@@ -69,9 +69,13 @@ const Recensement = () => {
   const { playing, current } = usePlayer();
   const lecteurAffiche = !lecteurDiscret(PAGES.recensement) || playing || current > 0;
 
-  const porteurs = reseaux.filter((r) => r.role === "co_porteur");
-  const partenaires = reseaux.filter((r) => r.role === "partenaire");
-  const signales = reseaux.filter((r) => r.role === "signale");
+  // Les réseaux nationaux forment un sous-groupe à part, quel que soit leur rôle.
+  const nationaux = reseaux.filter(estNational);
+  const regionaux = reseaux.filter((r) => !estNational(r));
+  const porteurs = regionaux.filter((r) => r.role === "co_porteur");
+  const partenaires = regionaux.filter((r) => r.role === "partenaire");
+  const signales = regionaux.filter((r) => r.role === "signale");
+  const sousTitre = "mt-10 font-mono text-[13px] uppercase tracking-widest text-muted-foreground";
   const parRegion = groupesPodcasts(podcasts, recherche);
 
   const jsonLd = [
@@ -142,8 +146,9 @@ const Recensement = () => {
         <section aria-labelledby="rec-reseaux" className={`${bande} bg-surface border-y-2 border-encre`}>
           <div className={container}>
             <h2 id="rec-reseaux" className={`${h2} max-w-[18ch]`}>Les réseaux de podcasteurs en France</h2>
+            {nationaux.length > 0 && regionaux.length > 0 && <h3 className={sousTitre}>Réseaux régionaux</h3>}
             {[...porteurs, ...partenaires].length > 0 && (
-              <ul className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <ul className={`${nationaux.length > 0 ? "mt-4" : "mt-8"} grid gap-4 md:grid-cols-2 lg:grid-cols-3`}>
                 {[...porteurs, ...partenaires].map((r) => (
                   <li key={r.nom} className="border-2 border-encre bg-background p-5 flex flex-col gap-4">
                     <Blason r={r} />
@@ -151,7 +156,7 @@ const Recensement = () => {
                       <p className="font-mono text-[13px] uppercase tracking-wide text-accent-text">{MENTION[r.role]}</p>
                       <p className="mt-1 text-[19px]"><NomReseau r={r} /></p>
                       {(r.regions.length > 0 || r.ville) && (
-                        <p className="mt-1 text-[15px] text-muted-foreground">{[libelleRegions(r.regions), r.ville].filter(Boolean).join(" · ")}</p>
+                        <p className="mt-1 text-[15px] text-muted-foreground">{[couvertureReseau(r), r.ville].filter(Boolean).join(" · ")}</p>
                       )}
                     </div>
                   </li>
@@ -163,10 +168,26 @@ const Recensement = () => {
                 {signales.map((r) => (
                   <li key={r.nom} className="border-b border-filet py-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                     <span className="text-[17px]"><NomReseau r={r} /></span>
-                    <span className="text-[15px] text-muted-foreground">{[libelleRegions(r.regions), r.ville].filter(Boolean).join(" · ")}</span>
+                    <span className="text-[15px] text-muted-foreground">{[couvertureReseau(r), r.ville].filter(Boolean).join(" · ")}</span>
                   </li>
                 ))}
               </ul>
+            )}
+            {nationaux.length > 0 && (
+              <>
+                <h3 className={sousTitre}>Réseaux nationaux</h3>
+                <ul className="mt-4 border-t border-encre">
+                  {nationaux.map((r) => (
+                    <li key={r.nom} className="border-b border-filet py-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                      <span className="text-[17px]">
+                        <NomReseau r={r} />
+                        {r.role !== "signale" && <span className="ml-3 font-mono text-[13px] uppercase tracking-wide text-accent-text">{MENTION[r.role]}</span>}
+                      </span>
+                      <span className="text-[15px] text-muted-foreground">{[couvertureReseau(r), r.ville].filter(Boolean).join(" · ")}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
             <div className="mt-8">
               <button type="button" onClick={() => setFormOuvert((o) => !o)} aria-expanded={formOuvert} aria-controls="rec-form-reseau" className={`${btnSecondary} h-auto py-3 text-left leading-snug`}>

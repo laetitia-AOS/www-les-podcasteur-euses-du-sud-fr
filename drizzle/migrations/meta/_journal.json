@@ -526,6 +526,13 @@
       "when": 1796766674952,
       "tag": "0074_recensement_seuil_compteur",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796768137427,
+      "tag": "0075_recensement_reseaux_nationaux",
+      "breakpoints": true
     }
   ]
 }
