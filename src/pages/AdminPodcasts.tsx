@@ -74,7 +74,7 @@ const AdminPodcasts = () => {
 
   const toggleValide = useMutation({
     mutationFn: async ({ id, valide }: { id: string; valide: boolean }) => {
-      // Retirer une fiche retire aussi les podcasts et le studio de la même personne (même adresse e-mail)
+      // Le retrait groupé est réservé au profil provisoire visible en attente d'adhésion.
       const fiche = podcasts?.find((p) => p.id === id);
       const ids = !valide && fiche ? fichesARetirer(podcasts ?? [], fiche) : [id];
       const { error } = await supabase.from("podcasts").update({ valide }).in("id", ids);

@@ -1,5 +1,11 @@
-import { describe, it, expect } from "vitest";
-import { AVIS_MAX, AVIS_MIN, MOTIFS_SIGNALEMENT, resumeAvis, verifierAvis, type Avis } from "./avis";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { supabase } from "@/integrations/supabase/client";
+import { AVIS_MAX, AVIS_MIN, MOTIFS_SIGNALEMENT, envoyerAvis, resumeAvis, verifierAvis, type Avis } from "./avis";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const OK = { nom: "Sabrina Reiter", email: "sabrina@exemple.fr", note: 5, commentaire: "J'ai écouté d'une traite, c'est très bien fait." };
 
@@ -43,5 +49,26 @@ describe("avis laissés sous une fiche de podcast", () => {
 
   it("propose exactement les 4 motifs de signalement", () => {
     expect(MOTIFS_SIGNALEMENT.map((m) => m.code)).toEqual(["spam", "offensant", "hors sujet", "pas mon podcast"]);
+  });
+
+  it("transmet la session fictive au serveur pour attribuer le badge Membre", async () => {
+    vi.spyOn(supabase.auth, "getSession").mockResolvedValue({ data: { session: { access_token: "session-fictive" } }, error: null } as any);
+    const transport = vi.fn(async (_url: string, _options: RequestInit) => ({ ok: true, json: async () => ({ ok: true }) }));
+    vi.stubGlobal("fetch", transport);
+
+    await envoyerAvis("11111111-1111-1111-1111-111111111111", OK);
+
+    expect(transport).toHaveBeenCalledOnce();
+    expect(transport.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: "Bearer session-fictive" });
+  });
+
+  it("laisse un visiteur envoyer un avis sans session", async () => {
+    vi.spyOn(supabase.auth, "getSession").mockResolvedValue({ data: { session: null }, error: null });
+    const transport = vi.fn(async (_url: string, _options: RequestInit) => ({ ok: true, json: async () => ({ ok: true }) }));
+    vi.stubGlobal("fetch", transport);
+
+    await envoyerAvis("11111111-1111-1111-1111-111111111111", OK);
+
+    expect(transport.mock.calls[0]?.[1]?.headers).not.toHaveProperty("Authorization");
   });
 });

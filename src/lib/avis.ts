@@ -55,9 +55,16 @@ export const verifierAvis = (v: AvisSaisie): AvisErreurs => {
 };
 
 const appeler = async (corps: Record<string, unknown>) => {
+  // Une session présente permet au serveur de vérifier l'adhésion et d'attribuer le badge « Membre ».
+  // Sans session, l'avis reste possible comme auparavant, simplement sans badge.
+  const { data: { session } } = await supabase.auth.getSession();
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/avis-podcast`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    headers: {
+      "Content-Type": "application/json",
+      apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+    },
     body: JSON.stringify(corps),
   });
   const rep = await res.json().catch(() => ({}));
