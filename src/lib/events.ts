@@ -1,5 +1,12 @@
 // Mise en forme des événements : textes lisibles, adresse sans code postal, fichier agenda.
 
+/** Réveille les listes juste après la prochaine fin, même si la page reste ouverte. */
+export const delaiArchives = (evenements: { date_debut: string; date_fin?: string | null }[], maintenant = Date.now()): number | false => {
+  const fins = evenements.map((e) => new Date(e.date_fin || e.date_debut).getTime()).filter(Number.isFinite);
+  if (!fins.length) return false;
+  return Math.max(1, Math.min(86_400_000, Math.min(...fins) - maintenant + 1));
+};
+
 /** Retire la mention interne « Proposé par : nom (e-mail) » ajoutée aux événements proposés. */
 export const publicDescription = (d?: string | null): string => (d || "").split(/\n-{3,}\n?/)[0].trim();
 

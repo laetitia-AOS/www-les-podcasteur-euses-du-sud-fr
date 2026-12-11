@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
@@ -10,7 +10,7 @@ import { PAGES, PAGES_SEO } from "@/lib/seo";
 import EventRow, { eventHref } from "@/components/agenda/EventRow";
 import { aVenirFilter, estRendezVousPds, isOnline, isOrganizedByPds, passeFilter, type HomeEvent } from "@/components/home/useHomeData";
 import { btnListen, container, h1Ligne, formatShortDate } from "@/lib/pds";
-import { cleanAddress, dateParis, isoParis, jourCourt, readableTitle } from "@/lib/events";
+import { cleanAddress, dateParis, delaiArchives, isoParis, jourCourt, readableTitle } from "@/lib/events";
 import photo1 from "@/assets/photos/09-rencontre-inseec-cercle.jpg.asset.json";
 import photo2 from "@/assets/photos/16-rencontre-mur-rouge-trio.jpg.asset.json";
 import photo3 from "@/assets/photos/03-studio-installation-lumieres.jpg.asset.json";
@@ -43,6 +43,7 @@ const Evenements = () => {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("tous");
   const { hash } = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { data: upcoming = [], isLoading } = useQuery({
     queryKey: ["agenda-upcoming"],
@@ -66,6 +67,21 @@ const Evenements = () => {
   });
 
   // Ancres « #proposer » et « #passes » : on descend jusqu'à la section une fois la page chargée
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const programmer = () => {
+      const delai = delaiArchives(upcoming);
+      if (delai === false) return;
+      timer = setTimeout(() => {
+        if (delaiArchives(upcoming) !== 1) { programmer(); return; }
+        void queryClient.invalidateQueries({ queryKey: ["agenda-upcoming"] });
+        void queryClient.invalidateQueries({ queryKey: ["agenda-past"] });
+      }, delai);
+    };
+    programmer();
+    return () => clearTimeout(timer);
+  }, [upcoming, queryClient]);
+
   useEffect(() => {
     if (!hash) return;
     // Ancienne ancre « #proposer » : le formulaire a sa propre page

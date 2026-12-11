@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatName, melanger } from "@/lib/pds";
+import { delaiArchives } from "@/lib/events";
 
 export type HomeProfile = {
   id: string;
@@ -118,6 +119,7 @@ export const passeFilter = () => {
 export const useUpcomingEvents = () =>
   useQuery({
     queryKey: ["home-upcoming-events"],
+    refetchInterval: (query) => delaiArchives(query.state.data || []),
     queryFn: async () => {
       const { data, error } = await supabase
         .from("evenements")

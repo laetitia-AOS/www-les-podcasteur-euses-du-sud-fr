@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { heureParis, horairesParis, isoParis } from "./events";
+import { delaiArchives, heureParis, horairesParis, isoParis } from "./events";
 import { DEPARTEMENTS_PDS, EVENT_TYPE_LABELS, chiffresAccueil, estAtelierEcoutePds, estEvenementVeille, estRendezVousPds, estVedetteAgenda, organisateurLabel, sansOrganisateur } from "@/components/home/useHomeData";
 
 // Atelier-écoute du 9 novembre 2026 : enregistré en heure universelle (17h30–20h30)
 const DEBUT = "2026-11-09T17:30:00+00:00";
 const FIN = "2026-11-09T20:30:00+00:00";
+
+describe("archives dès la fin, sans attendre la fin du mois", () => {
+  const now = Date.parse("2026-12-11T13:50:00Z");
+  it("actualise immédiatement un événement déjà terminé ce mois-ci", () => {
+    expect(delaiArchives([{ date_debut: "2026-12-10T17:30:00Z", date_fin: "2026-12-10T20:30:00Z" }], now)).toBe(1);
+  });
+  it("attend la fin réelle d'un événement en cours sur plusieurs jours", () => {
+    expect(delaiArchives([{ date_debut: "2026-12-09T08:00:00Z", date_fin: "2026-12-11T14:00:00Z" }], now)).toBe(600001);
+  });
+  it("sans date de fin, actualise juste après le début", () => {
+    expect(delaiArchives([{ date_debut: "2026-12-11T14:00:00Z", date_fin: null }], now)).toBe(600001);
+  });
+  it("prend la première échéance et ne programme rien sans événement", () => {
+    expect(delaiArchives([{ date_debut: "2026-12-11T15:00:00Z" }, { date_debut: "2026-12-11T14:00:00Z" }], now)).toBe(600001);
+    expect(delaiArchives([], now)).toBe(false);
+  });
+});
 
 describe("horaires des événements, à l'heure de Paris", () => {
   it("affiche 18h30–21h30 pour l'atelier du 9 novembre", () => {
