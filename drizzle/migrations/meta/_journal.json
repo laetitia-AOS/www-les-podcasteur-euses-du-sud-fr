@@ -533,6 +533,13 @@
       "when": 1796768137427,
       "tag": "0075_recensement_reseaux_nationaux",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797249111426,
+      "tag": "0076_adhesion_22_decembre",
+      "breakpoints": true
     }
   ]
 }

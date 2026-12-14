@@ -51,7 +51,10 @@ Deno.serve(async (req) => {
   if (!m || !concerne(relance, m, y)) return json({ error: "Cette personne n'est pas concernée par cette relance." }, 409);
 
   const base = relance === "15jan" ? y - 1 : y;
-  const cible = relance === "1dec" || relance === "20dec" ? y + 1 : y;
+  // Fiches en attente : année que couvrirait un paiement fait aujourd'hui (année suivante dès le 22 décembre, heure de Paris)
+  const [jour, mois] = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "numeric", timeZone: "Europe/Paris" }).format(new Date()).split("/").map(Number);
+  const paiement = mois === 12 && jour >= 22 ? y + 1 : y;
+  const cible = relance === "1dec" || relance === "20dec" ? y + 1 : relance === "sursis" ? paiement : y;
   const code = `renouvellement:${relance}:${cible}`;
   const { count } = await admin.from("relances_profil").select("id", { count: "exact", head: true }).eq("email", email).contains("manques", [code]);
   if ((count || 0) > 0) return json({ error: "Cette relance a déjà été envoyée à cette personne." }, 409);

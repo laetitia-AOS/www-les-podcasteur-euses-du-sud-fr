@@ -7,21 +7,30 @@ import { TYPES_PROFIL } from "@/lib/inscription";
  * Profil encore visible en janvier (tolérance), masqué le 1er février. La règle fait foi en base ; ces fonctions servent à l'affichage.
  */
 const parisYM = (now: Date) => {
-  const parts = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", year: "numeric", month: "numeric" }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(now);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  return { annee: get("year"), mois: get("month") };
+  return { annee: get("year"), mois: get("month"), jour: get("day") };
 };
 
 /** Année en cours (heure de Paris). */
 export const anneeEnCours = (now: Date = new Date()) => parisYM(now).annee;
 
-/** Année que couvre un paiement fait aujourd'hui : l'année en cours, ou la suivante si elle est déjà payée. */
+/**
+ * Année de base d'un paiement fait aujourd'hui (heure de Paris) : l'année en cours, ou l'année suivante
+ * à partir du 22 décembre. Même règle que `adhesion_echeance` en base, qui fait foi.
+ */
+export const anneeDePaiement = (now: Date = new Date()) => {
+  const { annee, mois, jour } = parisYM(now);
+  return mois === 12 && jour >= 22 ? annee + 1 : annee;
+};
+
+/** Année que couvre un paiement fait aujourd'hui : l'année de base, ou la suivante si elle est déjà payée. */
 export const anneePourPaiement = (anneeCouverte: number | null | undefined, now: Date = new Date()) => {
-  const y = anneeEnCours(now);
+  const y = anneeDePaiement(now);
   return anneeCouverte != null && anneeCouverte >= y ? anneeCouverte + 1 : y;
 };
 
-/** Le renouvellement pour l'année suivante est proposé à partir du 1er décembre. */
+/** Le renouvellement pour l'année suivante est proposé aux membres à jour à partir du 1er décembre (dès le 22, tout paiement compte pour l'année suivante). */
 export const periodeRenouvellement = (now: Date = new Date()) => parisYM(now).mois === 12;
 
 /** « Valable jusqu'au 31 décembre 2026 ». */

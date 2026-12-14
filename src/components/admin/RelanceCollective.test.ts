@@ -30,3 +30,11 @@ describe("relance et paiements reliés", () => {
     expect(destinatairesRelance("1dec", [payeur, m("a@x.fr", "a_jour", 2026)], 2026, new Set(["p1"])).map((x) => x.email)).toEqual(["a@x.fr"]);
   });
 });
+
+describe("fiches en attente à partir du 22 décembre", () => {
+  it("la relance annonce l'année que couvrira le paiement", () => {
+    expect(messageRelance("sursis", 2026).corps).toContain("pour=2026");
+    expect(messageRelance("sursis", 2026, 2027).corps).toContain("pour=2027");
+    expect(messageRelance("sursis", 2026, 2027).sujet).toContain("adhésion 2027");
+  });
+});

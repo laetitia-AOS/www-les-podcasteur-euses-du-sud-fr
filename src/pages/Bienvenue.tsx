@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { anneeEnCours, libelleValidite, periodeRenouvellement } from "@/lib/espaceMembre";
+import { anneeDePaiement, libelleValidite, periodeRenouvellement } from "@/lib/espaceMembre";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
@@ -51,8 +51,8 @@ const Bienvenue = ({ apresPaiement = true }: { apresPaiement?: boolean }) => {
             </p>
             {apresPaiement && (
               <p className="mt-4 text-lg font-bold" data-validite>
-                Ton paiement est bien enregistré. {libelleValidite(anneeEnCours())}.
-                {periodeRenouvellement() && <span className="block font-normal text-[17px]">Tu étais déjà membre {anneeEnCours()} ? Ce paiement couvre toute l'année {anneeEnCours() + 1}.</span>}
+                Ton paiement est bien enregistré. {libelleValidite(anneeDePaiement())}.
+                {periodeRenouvellement() && <span className="block font-normal text-[17px]">Tu étais déjà membre {anneeDePaiement()} ? Ce paiement couvre toute l'année {anneeDePaiement() + 1}.</span>}
               </p>
             )}
           </div>

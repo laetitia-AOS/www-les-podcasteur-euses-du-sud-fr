@@ -7,7 +7,7 @@ import { PAGES, PAGES_SEO } from "@/lib/seo";
 import ProfilStep, { type ProfilResult } from "@/components/adherer/ProfilStep";
 import PodcastsStep from "@/components/adherer/PodcastsStep";
 import { btnPrimary, btnSecondary, container, h1Ligne, linkUnderline } from "@/lib/pds";
-import { anneeEnCours, libelleValidite, periodeRenouvellement } from "@/lib/espaceMembre";
+import { anneeDePaiement, libelleValidite, periodeRenouvellement } from "@/lib/espaceMembre";
 import AccueilMembre from "@/components/accueil/AccueilMembre";
 import { PHRASE_SOUTIEN } from "@/lib/accueil";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,16 +31,17 @@ const COMPARATIF: { label: string; profil: string; membre: string }[] = [
   { label: "Partager des ressources avec le réseau dans L'Onde du Sud", profil: "Non", membre: "Oui" },
 ];
 
-const ANNEE = anneeEnCours();
+// Année que couvre un paiement fait aujourd'hui : l'année suivante à partir du 22 décembre
+const ANNEE = anneeDePaiement();
 
 const FAQ = [
   {
     q: "Jusqu'à quand mon adhésion est-elle valable ?",
-    a: `L'adhésion suit l'année civile : elle est valable jusqu'au 31 décembre de l'année payée, quelle que soit la date de paiement (une adhésion réglée en ${ANNEE} est valable jusqu'au 31 décembre ${ANNEE}). Il n'y a pas de prorata. Sans renouvellement, votre profil reste visible en janvier, puis il est masqué le 1er février, sans être supprimé.`,
+    a: `L'adhésion suit l'année civile : elle est valable jusqu'au 31 décembre de l'année payée, sans prorata. Un paiement fait avant le 22 décembre compte pour l'année en cours ; à partir du 22 décembre, il compte pour l'année suivante. Sans renouvellement, votre profil reste visible en janvier, puis il est masqué le 1er février, sans être supprimé.`,
   },
   {
     q: "Comment renouveler mon adhésion ?",
-    a: "Le renouvellement ouvre le 1er décembre pour l'année suivante. Connectez-vous à votre espace membre et cliquez sur « Renouveler » : vous arrivez sur le paiement HelloAsso. Utilisez la même adresse e-mail que pour votre profil. Si votre adhésion de l'année est déjà payée, le paiement couvre l'année suivante.",
+    a: "Le renouvellement ouvre le 1er décembre pour l'année suivante. À partir du 22 décembre, toute adhésion compte pour l'année suivante. Connectez-vous à votre espace membre et cliquez sur « Renouveler » : vous arrivez sur le paiement HelloAsso. Utilisez la même adresse e-mail que pour votre profil. Si votre adhésion de l'année est déjà payée, le paiement couvre l'année suivante.",
   },
   {
     q: "Puis-je créer un profil sans adhérer ?",
@@ -328,7 +329,7 @@ const Adhesion = () => {
               <div className="mt-6">
                 <div className="mb-4"><Consigne /></div>
                 <p className="mb-4 text-[15px]">
-                  Paiement sécurisé sur HelloAsso. Une fois le paiement validé, vous arrivez sur une page de bienvenue. L'adhésion suit l'année civile : pas de prorata, elle se termine le 31 décembre.
+                  Paiement sécurisé sur HelloAsso. Une fois le paiement validé, vous arrivez sur une page de bienvenue. L'adhésion suit l'année civile : pas de prorata, elle se termine le 31 décembre. À partir du 22 décembre, elle compte pour l'année suivante.
                 </p>
                 <iframe
                   id="haWidget"

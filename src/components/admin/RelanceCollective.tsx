@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Check, Copy, Mail, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { anneeEnCours } from "@/lib/espaceMembre";
+import { anneeDePaiement, anneeEnCours } from "@/lib/espaceMembre";
 import type { MembreAdmin } from "@/components/admin/AdminMembres";
 import { useRattachements } from "@/components/RattacherAdhesionDialog";
 
@@ -13,10 +13,11 @@ const SITE = "https://www.les-podcasteur-euses-du-sud.fr";
 type Relance = "1dec" | "20dec" | "15jan" | "sursis";
 
 /** Message de chaque relance collective (envoyé depuis la boîte mail de l'équipe, en copie cachée). */
-export const messageRelance = (r: Relance, y: number) => {
+export const messageRelance = (r: Relance, y: number, paiement: number = y) => {
   // En janvier, on relance les membres de l'année précédente pour l'année en cours
   const base = r === "15jan" ? y - 1 : y;
-  const cible = r === "1dec" || r === "20dec" ? y + 1 : y;
+  // Fiches en attente : année que couvrirait un paiement fait aujourd'hui (année suivante dès le 22 décembre)
+  const cible = r === "1dec" || r === "20dec" ? y + 1 : r === "sursis" ? paiement : y;
   const lien = `${SITE}/adherer?etape=adhesion&pour=${cible}`;
   const espace = `${SITE}/espace-membre`;
   const fin = "Utilisez la même adresse e-mail que pour votre profil : c'est elle qui relie le paiement à votre fiche.";
@@ -61,14 +62,16 @@ const RELANCES: { id: Relance; label: string; quand: string }[] = [
 const RelanceCollective = ({ membres, onClose }: { membres: MembreAdmin[]; onClose?: () => void }) => {
   const y = anneeEnCours();
   const [r, setR] = useState<Relance>(new Date().getMonth() === 0 ? "15jan" : "1dec");
-  const msg = messageRelance(r, y);
+  const paiement = anneeDePaiement();
+  const msg = messageRelance(r, y, paiement);
   const { data: rattachements = [] } = useRattachements(true);
   const rattachees = useMemo(() => new Set(rattachements.map((x) => x.adhesion_id)), [rattachements]);
   const dest = useMemo(() => destinatairesRelance(r, membres, y, rattachees), [r, membres, y, rattachees]);
   const adresses = dest.map((m) => m.email).join(", ");
   // Envoi direct depuis le site, une personne à la fois (le serveur vérifie qu'elle est concernée)
   const qc = useQueryClient();
-  const cible = r === "1dec" || r === "20dec" ? y + 1 : y;
+  // Fiches en attente : année que couvrirait un paiement fait aujourd'hui (année suivante dès le 22 décembre)
+  const cible = r === "1dec" || r === "20dec" ? y + 1 : r === "sursis" ? paiement : y;
   const code = `renouvellement:${r}:${cible}`;
   const { data: envoyes = {} } = useQuery({
     queryKey: ["relances-renouvellement", code],

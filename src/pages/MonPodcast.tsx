@@ -11,7 +11,7 @@ import SEOHead from "@/components/SEOHead";
 import ProfilCard from "@/components/espace-membre/ProfilCard";
 import PodcastCard from "@/components/espace-membre/PodcastCard";
 import { FICHE_COLUMNS, cardCls, sectionTitle, type FicheMembre } from "@/components/espace-membre/types";
-import { anneeEnCours, formatLongDate, ilYA, libelleValidite, lienRenouveler, periodeRenouvellement, publicProfilePath, type EtatServeur } from "@/lib/espaceMembre";
+import { anneeDePaiement, anneeEnCours, formatLongDate, ilYA, libelleValidite, lienRenouveler, periodeRenouvellement, publicProfilePath, type EtatServeur } from "@/lib/espaceMembre";
 import SupprimerDonnees from "@/components/espace-membre/SupprimerDonnees";
 import DeposerOnde from "@/components/espace-membre/DeposerOnde";
 import AccueilMembre from "@/components/accueil/AccueilMembre";
@@ -142,7 +142,7 @@ const MonEspace = () => {
   const aJour = etat === "a_jour" || etat === "tolerance";
   const annee = adhesion?.annee ?? null;
   const y = anneeEnCours();
-  const anneeRenouv = adhesion?.annee_renouvellement ?? y;
+  const anneeRenouv = adhesion?.annee_renouvellement ?? anneeDePaiement();
   // En décembre, un membre de l'année renouvelle tout de suite pour l'année suivante
   const renouvelerBientot = etat === "a_jour" && annee === y && periodeRenouvellement();
   const ADHERER = lienRenouveler(adhesion?.formule, anneeRenouv);
@@ -476,7 +476,7 @@ const MonEspace = () => {
                 <p className="mt-4 text-[15px]">Aucune adhésion n'est enregistrée avec l'adresse <strong className="break-all">{email}</strong>.</p>
               )}
               <p className="mt-5 text-sm text-muted-foreground max-w-[62ch]">
-                L'adhésion suit l'année civile : elle est valable jusqu'au 31 décembre de l'année payée, quelle que soit la date de paiement. Le renouvellement ouvre le 1er décembre. Sans renouvellement, votre fiche reste visible en janvier, puis elle est masquée le 1er février, sans être supprimée. Vous avez payé avec une autre adresse e-mail ou un autre nom ? Écrivez-nous depuis la page « Nous écrire » pour que l'équipe relie votre paiement à votre profil.
+                L'adhésion suit l'année civile : elle est valable jusqu'au 31 décembre de l'année payée, quelle que soit la date de paiement. Le renouvellement ouvre le 1er décembre ; à partir du 22 décembre, toute adhésion compte pour l'année suivante. Sans renouvellement, votre fiche reste visible en janvier, puis elle est masquée le 1er février, sans être supprimée. Vous avez payé avec une autre adresse e-mail ou un autre nom ? Écrivez-nous depuis la page « Nous écrire » pour que l'équipe relie votre paiement à votre profil.
               </p>
               {peutRenouveler && <Link to={ADHERER} className={`${btnPrimary} mt-5`}>{adhesion ? `Renouveler pour ${anneeRenouv}` : "Adhérer"}</Link>}
             </div>
